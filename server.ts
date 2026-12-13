@@ -12,7 +12,6 @@ import {
   checkRateLimit,
   checkStatsRateLimit,
   hashClientKey,
-  peekRateLimit,
   rateLimitHeaders,
   rateLimitMessage,
 } from './lib/rate-limit.js';
@@ -156,13 +155,12 @@ async function startServer(): Promise<void> {
     }
 
     const clientIp = resolveExpressClientIp(req);
-    let currentLimit;
     try {
-      currentLimit = await peekRateLimit(req.headers, process.env, clientIp);
-      if (!currentLimit.allowed) {
-        res.set(rateLimitHeaders(currentLimit));
-        res.setHeader('Retry-After', String(currentLimit.retryAfterSeconds));
-        res.status(429).json({ok: false, error: rateLimitMessage(currentLimit)});
+      const limitDecision = await checkRateLimit(req.headers, process.env, clientIp);
+      res.set(rateLimitHeaders(limitDecision));
+      if (!limitDecision.allowed) {
+        res.setHeader('Retry-After', String(limitDecision.retryAfterSeconds));
+        res.status(429).json({ok: false, error: rateLimitMessage(limitDecision)});
         return;
       }
     } catch (err) {
@@ -185,16 +183,6 @@ async function startServer(): Promise<void> {
 
     try {
       const link = await createShortLink(url, customCodeRaw || undefined);
-      let updatedLimit = {
-        ...currentLimit,
-        remaining: Math.max(0, currentLimit.remaining - 1),
-      };
-      try {
-        updatedLimit = await checkRateLimit(req.headers, process.env, clientIp);
-      } catch (err) {
-        console.error('Failed to record rate limit hit:', err);
-      }
-      res.set(rateLimitHeaders(updatedLimit));
 
       const baseUrl = resolveBaseUrl(req);
       res.status(201).json({

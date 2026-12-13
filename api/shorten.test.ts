@@ -2,7 +2,6 @@ import type {VercelRequest, VercelResponse} from '@vercel/node';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 const rateLimit = vi.hoisted(() => ({
-  peekRateLimit: vi.fn(),
   checkRateLimit: vi.fn(),
 }));
 
@@ -30,7 +29,6 @@ vi.mock('../lib/rate-limit.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/rate-limit.js')>();
   return {
     ...actual,
-    peekRateLimit: rateLimit.peekRateLimit,
     checkRateLimit: rateLimit.checkRateLimit,
   };
 });
@@ -83,7 +81,6 @@ describe('POST /api/shorten', () => {
 
   beforeEach(() => {
     delete process.env.APP_URL;
-    rateLimit.peekRateLimit.mockReset();
     rateLimit.checkRateLimit.mockReset();
     abuse.checkUrlAbuse.mockReset();
     shorten.createShortLink.mockReset();
@@ -94,12 +91,6 @@ describe('POST /api/shorten', () => {
     );
     shorten.isValidCustomCode.mockReturnValue(true);
     abuse.checkUrlAbuse.mockResolvedValue({allowed: true});
-    rateLimit.peekRateLimit.mockResolvedValue({
-      allowed: true,
-      limit: 20,
-      remaining: 20,
-      retryAfterSeconds: 600,
-    });
     rateLimit.checkRateLimit.mockResolvedValue({
       allowed: true,
       limit: 20,
@@ -114,7 +105,7 @@ describe('POST /api/shorten', () => {
   });
 
   it('returns 429 with Retry-After and rate-limit headers when over the limit', async () => {
-    rateLimit.peekRateLimit.mockResolvedValue({
+    rateLimit.checkRateLimit.mockResolvedValue({
       allowed: false,
       limit: 20,
       remaining: 0,
@@ -136,7 +127,7 @@ describe('POST /api/shorten', () => {
   });
 
   it('returns a server error instead of silently allowing requests when the limiter fails', async () => {
-    rateLimit.peekRateLimit.mockRejectedValue(new Error('db down'));
+    rateLimit.checkRateLimit.mockRejectedValue(new Error('db down'));
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const res = createResponse();
@@ -179,12 +170,11 @@ describe('POST /api/shorten', () => {
     await handler(createRequest({url: 'not a url'}), res as unknown as VercelResponse);
 
     expect(res.statusCode).toBe(400);
-    expect(rateLimit.peekRateLimit).not.toHaveBeenCalled();
     expect(rateLimit.checkRateLimit).not.toHaveBeenCalled();
     expect(shorten.createShortLink).not.toHaveBeenCalled();
   });
 
-  it('does not consume rate limit when alias conflicts with 409', async () => {
+  it('consumes rate limit atomically before checking alias conflicts (prevents enumeration)', async () => {
     shorten.createShortLink.mockRejectedValue(
       new shorten.ShortenError('Alias sudah dipakai.', 409),
     );
@@ -196,10 +186,10 @@ describe('POST /api/shorten', () => {
     );
 
     expect(res.statusCode).toBe(409);
-    expect(rateLimit.checkRateLimit).not.toHaveBeenCalled();
+    expect(rateLimit.checkRateLimit).toHaveBeenCalledTimes(1);
   });
 
-  it('blocks abusive or phishing URLs with 400 without consuming quota', async () => {
+  it('blocks abusive or phishing URLs with 400 after atomic rate limit check', async () => {
     abuse.checkUrlAbuse.mockResolvedValue({
       allowed: false,
       reason: 'Domain tujuan ada di daftar blokir Ringkas.',
@@ -214,6 +204,6 @@ describe('POST /api/shorten', () => {
     expect(res.statusCode).toBe(400);
     expect((res.body as {error: string}).error).toContain('daftar blokir');
     expect(shorten.createShortLink).not.toHaveBeenCalled();
-    expect(rateLimit.checkRateLimit).not.toHaveBeenCalled();
+    expect(rateLimit.checkRateLimit).toHaveBeenCalledTimes(1);
   });
 });

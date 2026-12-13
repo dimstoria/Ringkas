@@ -148,12 +148,16 @@ function firstHeaderValue(value: string | string[] | undefined): string | undefi
 }
 
 export function getClientIp(headers: HeaderBag): string {
-  const forwarded = firstHeaderValue(headers['x-forwarded-for']);
-  const forwardedIp = forwarded?.split(',')[0];
-  if (forwardedIp?.trim()) return normalizeIp(forwardedIp);
+  const vercelForwarded = firstHeaderValue(headers['x-vercel-forwarded-for']);
+  const vercelIp = vercelForwarded?.split(',')[0];
+  if (vercelIp?.trim()) return normalizeIp(vercelIp);
 
   const realIp = firstHeaderValue(headers['x-real-ip']);
   if (realIp?.trim()) return normalizeIp(realIp);
+
+  const forwarded = firstHeaderValue(headers['x-forwarded-for']);
+  const forwardedIp = forwarded?.split(',')[0];
+  if (forwardedIp?.trim()) return normalizeIp(forwardedIp);
 
   return 'unknown';
 }

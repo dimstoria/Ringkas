@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {isValidCustomCode, isValidHttpUrl, isValidShortCode} from './shorten.js';
+import {isValidCustomCode, isValidHttpUrl, isValidShortCode, MAX_URL_LENGTH} from './shorten.js';
 
 describe('isValidHttpUrl', () => {
   it('accepts http and https URLs', () => {
@@ -12,6 +12,21 @@ describe('isValidHttpUrl', () => {
     expect(isValidHttpUrl('javascript:alert(1)')).toBe(false);
     expect(isValidHttpUrl('not a url')).toBe(false);
     expect(isValidHttpUrl('')).toBe(false);
+  });
+
+  it('rejects overly long URLs', () => {
+    const longUrl = `https://example.com/${'a'.repeat(MAX_URL_LENGTH)}`;
+    expect(isValidHttpUrl(longUrl)).toBe(false);
+  });
+
+  it('rejects localhost, private IPs, and self-redirect domains', () => {
+    expect(isValidHttpUrl('http://localhost:3000/test')).toBe(false);
+    expect(isValidHttpUrl('http://127.0.0.1/admin')).toBe(false);
+    expect(isValidHttpUrl('http://169.254.169.254/latest/meta-data/')).toBe(false);
+    expect(isValidHttpUrl('http://192.168.1.1/')).toBe(false);
+    expect(isValidHttpUrl('http://[::1]/')).toBe(false);
+    expect(isValidHttpUrl('https://rks.biz.id/abc12')).toBe(false);
+    expect(isValidHttpUrl('https://sub.rks.biz.id/abc12')).toBe(false);
   });
 });
 

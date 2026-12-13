@@ -2,7 +2,6 @@ import type {VercelRequest, VercelResponse} from '@vercel/node';
 import {checkUrlAbuse} from '../lib/abuse.js';
 import {
   checkRateLimit,
-  peekRateLimit,
   rateLimitHeaders,
   rateLimitMessage,
 } from '../lib/rate-limit.js';
@@ -54,13 +53,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return;
   }
 
-  let currentLimit;
+  let limitDecision;
   try {
-    currentLimit = await peekRateLimit(req.headers);
-    if (!currentLimit.allowed) {
-      applyHeaders(res, rateLimitHeaders(currentLimit));
-      res.setHeader('Retry-After', String(currentLimit.retryAfterSeconds));
-      res.status(429).json({ok: false, error: rateLimitMessage(currentLimit)});
+    limitDecision = await checkRateLimit(req.headers);
+    applyHeaders(res, rateLimitHeaders(limitDecision));
+    if (!limitDecision.allowed) {
+      res.setHeader('Retry-After', String(limitDecision.retryAfterSeconds));
+      res.status(429).json({ok: false, error: rateLimitMessage(limitDecision)});
       return;
     }
   } catch (err) {
@@ -83,16 +82,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   try {
     const link = await createShortLink(url, customCodeRaw || undefined);
-    let updatedLimit = {
-      ...currentLimit,
-      remaining: Math.max(0, currentLimit.remaining - 1),
-    };
-    try {
-      updatedLimit = await checkRateLimit(req.headers);
-    } catch (err) {
-      console.error('Failed to record rate limit hit:', err);
-    }
-    applyHeaders(res, rateLimitHeaders(updatedLimit));
 
     const baseUrl = resolveBaseUrl(req);
     res.status(201).json({

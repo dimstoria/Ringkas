@@ -1,9 +1,11 @@
 import {nanoid} from 'nanoid';
 import {insertLink, type LinkRecord} from './db.js';
+import {normalizeIp} from './rate-limit.js';
 import {isReservedCode} from './reserved-codes.js';
 
 const CODE_LENGTH = 5;
 const MAX_ATTEMPTS = 5;
+export const MAX_URL_LENGTH = 2048;
 
 export class ShortenError extends Error {
   status: number;
@@ -13,10 +15,62 @@ export class ShortenError extends Error {
   }
 }
 
+function isPrivateIpv4(host: string): boolean {
+  const parts = host.split('.');
+  if (parts.length !== 4 || parts.some((p) => !/^\d{1,3}$/.test(p))) return false;
+  const [a, b, c, d] = parts.map(Number);
+  if ([a, b, c, d].some((n) => n > 255)) return false;
+
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  return false;
+}
+
+function isPrivateOrLocalHost(rawHostname: string): boolean {
+  const host = normalizeIp(rawHostname).replace(/\.+$/, '');
+  if (!host || host === 'unknown') return true;
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
+    return true;
+  }
+  if (isPrivateIpv4(host)) return true;
+  if (host === '::' || host === '::1') return true;
+  if (host.startsWith('fe80:') || /^f[cd][0-9a-f]{2}:/.test(host)) return true;
+  return false;
+}
+
+function isSelfHost(rawHostname: string): boolean {
+  const host = rawHostname.trim().toLowerCase().replace(/\.+$/, '');
+  const selfDomains = ['rks.biz.id'];
+  const appUrl = process.env.APP_URL?.trim();
+  if (appUrl) {
+    try {
+      const appHost = new URL(appUrl).hostname.toLowerCase().replace(/\.+$/, '');
+      if (appHost && !selfDomains.includes(appHost)) {
+        selfDomains.push(appHost);
+      }
+    } catch {
+      // Ignore malformed APP_URL.
+    }
+  }
+  return selfDomains.some((domain) => host === domain || host.endsWith(`.${domain}`));
+}
+
 export function isValidHttpUrl(value: string): boolean {
+  if (!value || value.length > MAX_URL_LENGTH) return false;
   try {
     const parsed = new URL(value);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    if (isPrivateOrLocalHost(parsed.hostname)) return false;
+    if (isSelfHost(parsed.hostname)) return false;
+    return true;
   } catch {
     return false;
   }

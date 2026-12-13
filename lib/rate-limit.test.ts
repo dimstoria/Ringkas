@@ -67,13 +67,28 @@ describe('normalizeIp', () => {
 });
 
 describe('getClientIp', () => {
-  it('uses the first x-forwarded-for entry', () => {
+  it('prefers x-vercel-forwarded-for and x-real-ip over x-forwarded-for', () => {
+    expect(
+      getClientIp({
+        'x-vercel-forwarded-for': '198.51.100.10, 10.0.0.1',
+        'x-real-ip': '198.51.100.4',
+        'x-forwarded-for': '203.0.113.99',
+      }),
+    ).toBe('198.51.100.10');
+    expect(
+      getClientIp({
+        'x-real-ip': '198.51.100.4',
+        'x-forwarded-for': '203.0.113.99',
+      }),
+    ).toBe('198.51.100.4');
+  });
+
+  it('uses the first x-forwarded-for entry when trusted headers are absent', () => {
     expect(getClientIp({'x-forwarded-for': '198.51.100.2, 10.0.0.1'})).toBe('198.51.100.2');
     expect(getClientIp({'x-forwarded-for': ['198.51.100.3', '10.0.0.2']})).toBe('198.51.100.3');
   });
 
-  it('falls back to x-real-ip, then unknown', () => {
-    expect(getClientIp({'x-real-ip': '198.51.100.4'})).toBe('198.51.100.4');
+  it('falls back to unknown when no IP header is present', () => {
     expect(getClientIp({})).toBe('unknown');
   });
 });
