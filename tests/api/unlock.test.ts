@@ -1,6 +1,6 @@
 import type {VercelRequest, VercelResponse} from '@vercel/node';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
-import {hashLinkPassword} from '../lib/link-security.js';
+import {hashLinkPassword} from '../../lib/link-security.js';
 
 const db = vi.hoisted(() => ({
   findLinkByCode: vi.fn(),
@@ -11,14 +11,14 @@ const rateLimit = vi.hoisted(() => ({
   checkUnlockRateLimit: vi.fn(),
 }));
 
-vi.mock('../lib/db.js', () => db);
-vi.mock('../lib/rate-limit.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../lib/rate-limit.js')>();
+vi.mock('../../lib/db.js', () => db);
+vi.mock('../../lib/rate-limit.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/rate-limit.js')>();
   return {...actual, checkUnlockRateLimit: rateLimit.checkUnlockRateLimit};
 });
 
-import {resetClickDedupe} from '../lib/redirect-helper.js';
-import handler from './unlock.js';
+import {resetClickDedupe} from '../../lib/redirect-helper.js';
+import handler from '../../api/unlock.js';
 
 interface FakeResponse {
   statusCode: number;

@@ -8,9 +8,9 @@ const db = vi.hoisted(() => ({
   RATE_LIMIT_CLEANUP_MAX_ROWS: 5000,
 }));
 
-vi.mock('../lib/db.js', () => db);
+vi.mock('../../lib/db.js', () => db);
 
-import handler from './cleanup.js';
+import handler from '../../api/cleanup.js';
 
 interface FakeResponse {
   statusCode: number;

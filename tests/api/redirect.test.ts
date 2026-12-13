@@ -6,10 +6,10 @@ const db = vi.hoisted(() => ({
   incrementClicks: vi.fn(),
 }));
 
-vi.mock('../lib/db.js', () => db);
+vi.mock('../../lib/db.js', () => db);
 
-import {resetClickDedupe} from '../lib/redirect-helper.js';
-import handler from './redirect.js';
+import {resetClickDedupe} from '../../lib/redirect-helper.js';
+import handler from '../../api/redirect.js';
 
 interface FakeResponse {
   statusCode: number;

@@ -9,13 +9,13 @@ const rateLimit = vi.hoisted(() => ({
   checkStatsRateLimit: vi.fn(),
 }));
 
-vi.mock('../lib/db.js', () => db);
-vi.mock('../lib/rate-limit.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../lib/rate-limit.js')>();
+vi.mock('../../lib/db.js', () => db);
+vi.mock('../../lib/rate-limit.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/rate-limit.js')>();
   return {...actual, checkStatsRateLimit: rateLimit.checkStatsRateLimit};
 });
 
-import handler from './stats.js';
+import handler from '../../api/stats.js';
 
 interface FakeResponse {
   statusCode: number;

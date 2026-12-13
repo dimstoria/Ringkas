@@ -1,6 +1,6 @@
 import type {VercelRequest, VercelResponse} from '@vercel/node';
 import {describe, expect, it} from 'vitest';
-import handler from './qr.js';
+import handler from '../../api/qr.js';
 
 interface FakeResponse {
   statusCode: number;

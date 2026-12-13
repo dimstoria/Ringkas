@@ -25,17 +25,17 @@ const shorten = vi.hoisted(() => {
   };
 });
 
-vi.mock('../lib/rate-limit.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../lib/rate-limit.js')>();
+vi.mock('../../lib/rate-limit.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/rate-limit.js')>();
   return {
     ...actual,
     checkRateLimit: rateLimit.checkRateLimit,
   };
 });
-vi.mock('../lib/abuse.js', () => abuse);
-vi.mock('../lib/shorten.js', () => shorten);
+vi.mock('../../lib/abuse.js', () => abuse);
+vi.mock('../../lib/shorten.js', () => shorten);
 
-import handler from './shorten.js';
+import handler from '../../api/shorten.js';
 
 interface FakeResponse {
   statusCode: number;

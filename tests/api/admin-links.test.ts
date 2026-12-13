@@ -6,9 +6,9 @@ const db = vi.hoisted(() => ({
   enableLink: vi.fn(),
 }));
 
-vi.mock('../lib/db.js', () => db);
+vi.mock('../../lib/db.js', () => db);
 
-import handler from './admin-links.js';
+import handler from '../../api/admin-links.js';
 
 interface FakeResponse {
   statusCode: number;
