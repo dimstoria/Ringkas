@@ -101,4 +101,35 @@ describe('GET /api/stats', () => {
     expect(missRes.statusCode).toBe(404);
     expect(missRes.headers['Cache-Control']).toBe('public, max-age=30, s-maxage=30');
   });
+
+  it('returns status, expiresAt, and hasPassword when detail=1 without leaking originalUrl', async () => {
+    db.findLinkByCode.mockResolvedValue({
+      code: 'vip12',
+      originalUrl: 'https://secret.example.com',
+      clicks: 12,
+      createdAt: '2026-12-12T10:00:00.000Z',
+      expiresAt: '2099-01-01T00:00:00.000Z',
+      passwordHash: 'scrypt$salt$hash',
+      disabledAt: null,
+    });
+
+    const req = {
+      method: 'GET',
+      headers: {'x-forwarded-for': '203.0.113.7'},
+      query: {code: 'vip12', detail: '1'},
+    } as unknown as VercelRequest;
+    const res = createResponse();
+    await handler(req, res as unknown as VercelResponse);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({
+      ok: true,
+      code: 'vip12',
+      clicks: 12,
+      status: 'active',
+      expiresAt: '2099-01-01T00:00:00.000Z',
+      hasPassword: true,
+    });
+    expect(JSON.stringify(res.body)).not.toContain('secret.example.com');
+  });
 });

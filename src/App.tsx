@@ -6,6 +6,7 @@ import {Header} from './components/Header.js';
 import {HowItWorks} from './components/HowItWorks.js';
 import {LinkHistory} from './components/LinkHistory.js';
 import {ShortenForm, type PrefillAliasRequest} from './components/ShortenForm.js';
+import {StatsCheckerModal} from './components/StatsCheckerModal.js';
 import {UseCases} from './components/UseCases.js';
 import {
   loadHistory,
@@ -19,8 +20,8 @@ import {formatDisplayShortUrl, getCurrentOrigin} from './lib/links.js';
 
 const HIGHLIGHTS = [
   {value: '5 karakter', label: 'kode acak instan'},
-  {value: '3–32', label: 'karakter alias bebas'},
-  {value: 'PNG', label: 'unduh QR siap cetak'},
+  {value: 'PNG & SVG', label: 'unduh QR siap cetak'},
+  {value: 'UTM & Sandi', label: 'opsi tautan lanjutan'},
   {value: 'Rp0', label: 'gratis tanpa login'},
 ] as const;
 
@@ -35,6 +36,7 @@ function revealDelay(delayMs: number): CSSProperties {
 function App() {
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
   const [prefillAlias, setPrefillAlias] = useState<PrefillAliasRequest | null>(null);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -132,7 +134,7 @@ function App() {
         Langsung ke isi utama
       </a>
 
-      <Header />
+      <Header onOpenStats={() => setStatsOpen(true)} />
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {/* HERO SECTION */}
@@ -213,6 +215,13 @@ function App() {
                   >
                     FAQ
                   </a>
+                  <button
+                    type="button"
+                    onClick={() => setStatsOpen(true)}
+                    className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 font-medium text-zinc-800 transition hover:text-zinc-950"
+                  >
+                    Cek Statistik
+                  </button>
                 </div>
               </div>
             </div>
@@ -252,6 +261,14 @@ function App() {
       </main>
 
       <Footer />
+
+      <StatsCheckerModal
+        open={statsOpen}
+        onClose={() => setStatsOpen(false)}
+        history={history}
+        onNotify={showToast}
+        onClicksUpdated={handleClicksUpdated}
+      />
 
       {/* TOAST NOTIFICATION — anchored at bottom so it never overlaps sticky header */}
       <div

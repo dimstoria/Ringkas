@@ -1,5 +1,5 @@
 import {nanoid} from 'nanoid';
-import {insertLink, type LinkRecord} from './db.js';
+import {insertLink, type InsertLinkOptions, type LinkRecord} from './db.js';
 import {normalizeIp} from './rate-limit.js';
 import {isReservedCode} from './reserved-codes.js';
 
@@ -91,7 +91,12 @@ function isUniqueViolation(err: unknown): boolean {
 export async function createShortLink(
   originalUrl: string,
   customCode?: string,
+  options?: InsertLinkOptions,
 ): Promise<LinkRecord> {
+  const hasOptions = Boolean(options?.expiresAt || options?.passwordHash);
+  const saveLink = (code: string) =>
+    hasOptions ? insertLink(code, originalUrl, options) : insertLink(code, originalUrl);
+
   if (customCode) {
     if (!isValidCustomCode(customCode)) {
       throw new ShortenError(
@@ -100,7 +105,7 @@ export async function createShortLink(
       );
     }
     try {
-      return await insertLink(customCode.toLowerCase(), originalUrl);
+      return await saveLink(customCode.toLowerCase());
     } catch (err) {
       if (isUniqueViolation(err)) {
         throw new ShortenError(
@@ -116,7 +121,7 @@ export async function createShortLink(
     const code = nanoid(CODE_LENGTH).toLowerCase();
     if (isReservedCode(code)) continue;
     try {
-      return await insertLink(code, originalUrl);
+      return await saveLink(code);
     } catch (err) {
       if (isUniqueViolation(err)) continue;
       throw err;

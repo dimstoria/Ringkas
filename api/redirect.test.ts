@@ -182,4 +182,46 @@ describe('GET /api/redirect', () => {
     expect(res.redirectUrl).toBeUndefined();
     expect(errorSpy).toHaveBeenCalled();
   });
+
+  it('serves 451 for disabled links, 410 for expired links, and password gate without counting clicks', async () => {
+    db.findLinkByCode.mockResolvedValue({
+      code: 'bad12',
+      originalUrl: 'https://example.com/bad',
+      clicks: 0,
+      createdAt: '2026-12-12T10:00:00.000Z',
+      disabledAt: '2026-12-13T10:00:00.000Z',
+      disabledReason: 'Phishing terdeteksi',
+    });
+    const disabledRes = createResponse();
+    await handler(createRequest('bad12'), disabledRes as unknown as VercelResponse);
+    expect(disabledRes.statusCode).toBe(451);
+    expect(String(disabledRes.body)).toContain('Phishing terdeteksi');
+    expect(db.incrementClicks).not.toHaveBeenCalled();
+
+    db.findLinkByCode.mockResolvedValue({
+      code: 'exp12',
+      originalUrl: 'https://example.com/exp',
+      clicks: 0,
+      createdAt: '2026-12-12T10:00:00.000Z',
+      expiresAt: '2020-01-01T00:00:00.000Z',
+    });
+    const expiredRes = createResponse();
+    await handler(createRequest('exp12'), expiredRes as unknown as VercelResponse);
+    expect(expiredRes.statusCode).toBe(410);
+    expect(db.incrementClicks).not.toHaveBeenCalled();
+
+    db.findLinkByCode.mockResolvedValue({
+      code: 'vip12',
+      originalUrl: 'https://example.com/vip',
+      clicks: 0,
+      createdAt: '2026-12-12T10:00:00.000Z',
+      passwordHash: 'scrypt$salt$0000000000000000000000000000000000000000000000000000000000000000',
+    });
+    const gateRes = createResponse();
+    await handler(createRequest('vip12'), gateRes as unknown as VercelResponse);
+    expect(gateRes.statusCode).toBe(200);
+    expect(String(gateRes.body)).toContain('action="/api/unlock"');
+    expect(gateRes.redirectUrl).toBeUndefined();
+    expect(db.incrementClicks).not.toHaveBeenCalled();
+  });
 });

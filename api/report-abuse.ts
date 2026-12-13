@@ -1,5 +1,8 @@
 import type {VercelRequest, VercelResponse} from '@vercel/node';
-import {insertAbuseReport} from '../lib/db.js';
+import {
+  DEFAULT_ABUSE_AUTO_SUSPEND_THRESHOLD,
+  recordAbuseReportAndMaybeSuspend,
+} from '../lib/db.js';
 import {
   checkAbuseReportRateLimit,
   getClientIp,
@@ -83,10 +86,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   try {
     const reporterKey = hashClientKey(getClientIp(req.headers ?? {}), 'abuse');
-    await insertAbuseReport(code, reason, details, reporterKey);
-    const okMsg = `Laporan untuk rks.biz.id/${code} diterima. Terima kasih sudah membantu menjaga Ringkas tetap aman.`;
-    if (jsonMode) res.status(201).json({ok: true, message: okMsg});
-    else sendHtml(res, 201, renderReportAbuseHtml({status: 'success', message: okMsg}));
+    const rawThreshold = Number(process.env.ABUSE_AUTO_SUSPEND_THRESHOLD);
+    const threshold =
+      Number.isInteger(rawThreshold) && rawThreshold > 0
+        ? rawThreshold
+        : DEFAULT_ABUSE_AUTO_SUSPEND_THRESHOLD;
+    const result = await recordAbuseReportAndMaybeSuspend(
+      code,
+      reason,
+      details,
+      reporterKey,
+      threshold,
+    );
+    const okMsg = result.autoSuspended
+      ? `Laporan untuk rks.biz.id/${code} diterima. Karena beberapa laporan masuk, tautan ini ditangguhkan sementara untuk peninjauan.`
+      : `Laporan untuk rks.biz.id/${code} diterima. Terima kasih sudah membantu menjaga Ringkas tetap aman.`;
+    if (jsonMode) {
+      res.status(201).json({ok: true, message: okMsg, autoSuspended: result.autoSuspended});
+    } else {
+      sendHtml(res, 201, renderReportAbuseHtml({status: 'success', message: okMsg}));
+    }
   } catch (err) {
     console.error('Failed to store abuse report:', err);
     const msg = 'Laporan belum dapat disimpan saat ini. Silakan coba lagi.';

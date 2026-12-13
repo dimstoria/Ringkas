@@ -15,16 +15,29 @@
   var useAlias = document.getElementById('useAlias');
   var aliasRow = document.getElementById('aliasRow');
   var aliasInput = document.getElementById('aliasInput');
+  var useOptions = document.getElementById('useOptions');
+  var optionsRow = document.getElementById('optionsRow');
+  var expirySelect = document.getElementById('expirySelect');
+  var passwordInput = document.getElementById('passwordInput');
   var shortenButton = document.getElementById('shortenButton');
   var message = document.getElementById('message');
   var autoCopyToggle = document.getElementById('autoCopyToggle');
   var autoShortenToggle = document.getElementById('autoShortenToggle');
   var resultPanel = document.getElementById('resultPanel');
   var resultText = document.getElementById('resultText');
+  var resultMeta = document.getElementById('resultMeta');
+  var resultClicks = document.getElementById('resultClicks');
+  var refreshClicksButton = document.getElementById('refreshClicksButton');
+  var resultLock = document.getElementById('resultLock');
+  var resultExpiry = document.getElementById('resultExpiry');
   var resultNote = document.getElementById('resultNote');
   var copyDisplayButton = document.getElementById('copyDisplayButton');
   var copyFullButton = document.getElementById('copyFullButton');
   var openButton = document.getElementById('openButton');
+  var qrToggleButton = document.getElementById('qrToggleButton');
+  var qrPanel = document.getElementById('qrPanel');
+  var qrImage = document.getElementById('qrImage');
+  var downloadQrSvgButton = document.getElementById('downloadQrSvgButton');
   var historyList = document.getElementById('historyList');
   var historyEmpty = document.getElementById('historyEmpty');
   var clearHistoryButton = document.getElementById('clearHistoryButton');
@@ -327,12 +340,44 @@
     });
   }
 
+  var qrObjectUrl = null;
+
+  function revokeQrObjectUrl() {
+    if (qrObjectUrl) {
+      URL.revokeObjectURL(qrObjectUrl);
+      qrObjectUrl = null;
+    }
+  }
+
+  async function refreshCurrentStats(code) {
+    if (!code || !resultClicks) return;
+    var stats = await lib.fetchStatsWithFetch(fetch, code);
+    if (stats.ok && currentResult && currentResult.code === code) {
+      resultClicks.textContent = stats.clicks + ' klik';
+    }
+  }
+
   function showResult(result, fromHistory) {
     currentResult = result;
     resultText.textContent = result.display;
     resultNote.hidden = !fromHistory;
+    if (resultMeta) resultMeta.hidden = false;
+    if (resultClicks) resultClicks.textContent = '0 klik';
+    if (resultLock) resultLock.hidden = !result.hasPassword;
+    if (resultExpiry) {
+      if (result.expiresAt) {
+        resultExpiry.textContent = 'Berbatas waktu';
+        resultExpiry.hidden = false;
+      } else {
+        resultExpiry.hidden = true;
+      }
+    }
+    if (qrPanel) qrPanel.hidden = true;
+    if (qrToggleButton) qrToggleButton.setAttribute('aria-expanded', 'false');
+    revokeQrObjectUrl();
     resultPanel.hidden = false;
     syncHistoryLatest();
+    void refreshCurrentStats(result.code);
   }
 
   function clearResult() {
@@ -340,6 +385,9 @@
     resultPanel.hidden = true;
     resultText.textContent = '';
     resultNote.hidden = true;
+    if (resultMeta) resultMeta.hidden = true;
+    if (qrPanel) qrPanel.hidden = true;
+    revokeQrObjectUrl();
     syncHistoryLatest();
   }
 
@@ -373,6 +421,63 @@
     aliasRow.hidden = !useAlias.checked;
     if (useAlias.checked) aliasInput.focus();
   });
+
+  if (useOptions && optionsRow) {
+    useOptions.addEventListener('change', function () {
+      optionsRow.hidden = !useOptions.checked;
+    });
+  }
+
+  if (refreshClicksButton) {
+    refreshClicksButton.addEventListener('click', function () {
+      if (currentResult) void refreshCurrentStats(currentResult.code);
+    });
+  }
+
+  if (qrToggleButton && qrPanel && qrImage) {
+    qrToggleButton.addEventListener('click', async function () {
+      if (!currentResult) return;
+      var willShow = qrPanel.hidden;
+      qrPanel.hidden = !willShow;
+      qrToggleButton.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+      if (willShow) {
+        try {
+          var res = await fetch(lib.buildQrUrl(currentResult.code));
+          if (!res.ok) throw new Error('QR gagal dimuat');
+          var blob = await res.blob();
+          revokeQrObjectUrl();
+          qrObjectUrl = URL.createObjectURL(blob);
+          qrImage.src = qrObjectUrl;
+        } catch (e) {
+          qrPanel.hidden = true;
+          qrToggleButton.setAttribute('aria-expanded', 'false');
+          showMessage('Kode QR belum dapat dimuat saat ini.');
+        }
+      }
+    });
+  }
+
+  if (downloadQrSvgButton) {
+    downloadQrSvgButton.addEventListener('click', async function () {
+      if (!currentResult) return;
+      try {
+        var res = await fetch(lib.buildQrUrl(currentResult.code));
+        if (!res.ok) throw new Error('QR gagal diunduh');
+        var blob = await res.blob();
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'qr-rks-' + currentResult.code + '.svg';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showTransient('Mengunduh qr-rks-' + currentResult.code + '.svg');
+      } catch (e) {
+        showMessage('QR SVG belum berhasil diunduh.');
+      }
+    });
+  }
 
   if (settingsToggle && settingsPanel) {
     settingsToggle.addEventListener('click', function () {
@@ -508,12 +613,14 @@
      Cache riwayat hanya dipakai tanpa alias pilihan pengguna. */
   async function performShorten(options) {
     var alias = (options && options.alias) || '';
+    var expiresIn = (options && options.expiresIn) || '';
+    var password = (options && options.password) || '';
     if (inFlight) return null;
     clearResult();
     showMessage('');
     showToast('');
 
-    var validationError = lib.validateShortenInput(urlInput.value, alias);
+    var validationError = lib.validateShortenInput(urlInput.value, alias, password);
     if (validationError) {
       showMessage(validationError);
       return null;
@@ -523,7 +630,7 @@
     setBusy(true);
     if (options && options.fromAuto) showMessage('Meringkas…');
     try {
-      if (!alias) {
+      if (!alias && !expiresIn && !password) {
         var history = await loadHistory();
         var cached = lib.findHistoryByUrl(history, urlInput.value);
         if (cached) {
@@ -542,11 +649,15 @@
         }
       }
 
-      var result = await lib.shortenWithFetch(fetch, urlInput.value, alias);
+      var result = await lib.shortenWithFetch(fetch, urlInput.value, alias, {
+        expiresIn: expiresIn,
+        password: password,
+      });
       if (!result.ok) {
         showMessage(result.error);
         return null;
       }
+      if (passwordInput) passwordInput.value = '';
       showResult(result, false);
       showMessage('');
       await addToHistory(result);
@@ -563,7 +674,14 @@
     event.preventDefault();
     if (inFlight) return;
     var alias = useAlias.checked ? aliasInput.value : '';
-    await performShorten({ alias: alias, fromAuto: false });
+    var expiresIn = useOptions && useOptions.checked && expirySelect ? expirySelect.value : '';
+    var password = useOptions && useOptions.checked && passwordInput ? passwordInput.value : '';
+    await performShorten({
+      alias: alias,
+      expiresIn: expiresIn,
+      password: password,
+      fromAuto: false,
+    });
   });
 
   (async function init() {

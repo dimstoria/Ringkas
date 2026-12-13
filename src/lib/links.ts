@@ -103,3 +103,47 @@ export function formatRelativeTimeId(isoDate: string, nowMs = Date.now()): strin
     year: 'numeric',
   }).format(new Date(ts));
 }
+
+export function extractCodeFromInput(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const parsed = new URL(withProto);
+    if (trimmed.includes('/') || trimmed.includes('.')) {
+      const seg = parsed.pathname.replace(/^\/+|\/+$/g, '').split('/')[0] ?? '';
+      return seg.toLowerCase();
+    }
+  } catch {
+    // Fallback below.
+  }
+  return trimmed.replace(/^\/+|\/+$/g, '').toLowerCase();
+}
+
+export function formatExpiryLabelId(
+  isoDate: string | null | undefined,
+  nowMs = Date.now(),
+): {label: string; expired: boolean} | null {
+  if (!isoDate) return null;
+  const ts = Date.parse(isoDate);
+  if (!Number.isFinite(ts)) return null;
+  const diffMs = ts - nowMs;
+  if (diffMs <= 0) {
+    return {label: 'Kedaluwarsa', expired: true};
+  }
+  const diffMin = Math.ceil(diffMs / 60_000);
+  if (diffMin < 60) {
+    return {label: `Berakhir ${diffMin} mnt lagi`, expired: false};
+  }
+  const diffHour = Math.ceil(diffMin / 60);
+  if (diffHour < 24) {
+    return {label: `Berakhir ${diffHour} jam lagi`, expired: false};
+  }
+  const formatted = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(ts));
+  return {label: `s.d. ${formatted}`, expired: false};
+}

@@ -1,16 +1,24 @@
 import {
   ArrowRight,
+  AtSign,
   Check,
   Clipboard,
+  Clock,
   Copy,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
+  FileCode2,
+  Frame,
+  Image as ImageIcon,
   Link2,
   Loader2,
+  Lock,
   Maximize2,
-  Minus,
-  Plus,
   RefreshCw,
+  RotateCcw,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
@@ -20,6 +28,7 @@ import {
   copyDisplayShortUrl,
   copyFullShortUrl,
   formatDisplayShortUrl,
+  formatExpiryLabelId,
   formatFullShortUrl,
   getCurrentOrigin,
   isValidClientAlias,
@@ -27,7 +36,12 @@ import {
   resolveShortUrl,
   validateShortenInput,
 } from '../lib/links.js';
-import {downloadQrPng, generateQrDataUrl} from '../lib/qr.js';
+import {
+  copyQrPngToClipboard,
+  downloadQrPng,
+  downloadQrSvg,
+  generateQrDataUrl,
+} from '../lib/qr.js';
 import {
   loadQrPreferences,
   QR_DOWNLOAD_SIZES,
@@ -35,6 +49,7 @@ import {
   saveQrPreferences,
   type QrPreferences,
 } from '../lib/qr-prefs.js';
+import {appendUtmParams, countActiveUtm, EMPTY_UTM, UTM_PRESETS, type UtmParams} from '../lib/utm.js';
 
 export interface PrefillAliasRequest {
   value: string;
@@ -53,7 +68,19 @@ interface CreatedLink {
   originalUrl: string;
   shortUrl: string;
   clicks: number | null;
+  expiresAt?: string | null;
+  hasPassword?: boolean;
 }
+
+type OptionPanel = 'alias' | 'expiry' | 'password' | 'utm' | null;
+
+const EXPIRY_OPTIONS = [
+  {value: '', label: 'Permanen'},
+  {value: '1h', label: '1 Jam'},
+  {value: '24h', label: '24 Jam'},
+  {value: '7d', label: '7 Hari'},
+  {value: '30d', label: '30 Hari'},
+] as const;
 
 export function ShortenForm({
   onLinkCreated,
@@ -63,12 +90,18 @@ export function ShortenForm({
 }: ShortenFormProps) {
   const [url, setUrl] = useState('');
   const [customCode, setCustomCode] = useState('');
-  const [showCustom, setShowCustom] = useState(false);
+  const [expiresIn, setExpiresIn] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [utm, setUtm] = useState<UtmParams>(EMPTY_UTM);
+  const [activePanel, setActivePanel] = useState<OptionPanel>(null);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CreatedLink | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [expandedDestination, setExpandedDestination] = useState(false);
+
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -76,6 +109,8 @@ export function ShortenForm({
   const [refreshingStats, setRefreshingStats] = useState(false);
   const [downloadingQr, setDownloadingQr] = useState(false);
   const [qrPrefs, setQrPrefs] = useState<QrPreferences>(() => loadQrPreferences());
+  const [customQrColor, setCustomQrColor] = useState<string | null>(null);
+  const [qrWithFrame, setQrWithFrame] = useState(false);
 
   const urlInputRef = useRef<HTMLInputElement>(null);
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -85,7 +120,7 @@ export function ShortenForm({
 
   useEffect(() => {
     if (!prefillAlias) return;
-    setShowCustom(true);
+    setActivePanel('alias');
     setCustomCode(prefillAlias.value);
     setError(null);
     window.setTimeout(() => {
@@ -105,7 +140,13 @@ export function ShortenForm({
     }
 
     let cancelled = false;
-    void generateQrDataUrl(resolveShortUrl(result.code, result.shortUrl), 288, qrPrefs)
+    const resolved = resolveShortUrl(result.code, result.shortUrl);
+    void generateQrDataUrl(resolved, 288, {
+      ...qrPrefs,
+      customDark: customQrColor ?? undefined,
+      withFrame: qrWithFrame,
+      frameLabel: formatDisplayShortUrl(resolved),
+    })
       .then((dataUrl) => {
         if (!cancelled) setQrDataUrl(dataUrl);
       })
@@ -116,7 +157,15 @@ export function ShortenForm({
     return () => {
       cancelled = true;
     };
-  }, [result?.code, result?.shortUrl, qrPrefs.preset, qrPrefs.transparent, qrPrefs.withLogo]);
+  }, [
+    result?.code,
+    result?.shortUrl,
+    qrPrefs.preset,
+    qrPrefs.transparent,
+    qrPrefs.withLogo,
+    customQrColor,
+    qrWithFrame,
+  ]);
 
   useEffect(() => {
     if (!result) return;
@@ -148,7 +197,14 @@ export function ShortenForm({
 
   const aliasValue = customCode.trim();
   const aliasIsValid = aliasValue.length > 0 && isValidClientAlias(aliasValue);
+  const passwordValid = password.length === 0 || (password.length >= 4 && password.length <= 64);
+  const utmCount = countActiveUtm(utm);
+  const mergedPreviewUrl = isValidClientUrl(url.trim()) ? appendUtmParams(url.trim(), utm) : '';
   const displayOrigin = formatDisplayShortUrl(getCurrentOrigin());
+
+  function togglePanel(panel: Exclude<OptionPanel, null>) {
+    setActivePanel((prev) => (prev === panel ? null : panel));
+  }
 
   async function refreshStats(code: string) {
     setRefreshingStats(true);
@@ -190,17 +246,23 @@ export function ShortenForm({
     event.preventDefault();
     if (loading || submittingRef.current) return;
 
-    // Bersihkan hasil sebelumnya begitu submit baru dimulai agar tidak tertukar bila gagal.
     setResult(null);
     setExpandedDestination(false);
     setError(null);
     setCopied(false);
     setCopiedFull(false);
 
-    const aliasInput = showCustom ? customCode.trim() : '';
-    const validationError = validateShortenInput(url, aliasInput);
+    const finalUrl = appendUtmParams(url.trim(), utm);
+    const aliasInput = customCode.trim();
+    const validationError = validateShortenInput(finalUrl, aliasInput);
     if (validationError) {
       setError(validationError);
+      setStatusMessage('');
+      return;
+    }
+
+    if (password.length > 0 && (password.length < 4 || password.length > 64)) {
+      setError('Kata sandi harus terdiri dari 4-64 karakter.');
       setStatusMessage('');
       return;
     }
@@ -209,12 +271,18 @@ export function ShortenForm({
     setLoading(true);
     setStatusMessage('Sedang membuat tautan pendek...');
     try {
-      const created = await shortenUrl(url.trim(), aliasInput || undefined);
+      const created = await shortenUrl(finalUrl, {
+        customCode: aliasInput || undefined,
+        expiresIn: expiresIn || undefined,
+        password: password || undefined,
+      });
       const nextResult: CreatedLink = {
         code: created.code,
         originalUrl: created.originalUrl,
         shortUrl: created.shortUrl,
         clicks: 0,
+        expiresAt: created.expiresAt ?? null,
+        hasPassword: Boolean(created.hasPassword),
       };
       const createdDisplay = formatDisplayShortUrl(
         resolveShortUrl(created.code, created.shortUrl),
@@ -227,7 +295,10 @@ export function ShortenForm({
         shortUrl: created.shortUrl,
         createdAt: new Date().toISOString(),
         clicks: 0,
+        expiresAt: created.expiresAt ?? null,
+        hasPassword: Boolean(created.hasPassword),
       });
+      setPassword('');
       void refreshStats(created.code);
     } catch (err) {
       setStatusMessage('');
@@ -272,12 +343,22 @@ export function ShortenForm({
     }
   }
 
+  function currentQrOptions() {
+    const resolved = result ? resolveShortUrl(result.code, result.shortUrl) : '';
+    return {
+      ...qrPrefs,
+      customDark: customQrColor ?? undefined,
+      withFrame: qrWithFrame,
+      frameLabel: resolved ? formatDisplayShortUrl(resolved) : undefined,
+    };
+  }
+
   async function handleDownloadQr() {
     if (!result || downloadingQr) return;
     setDownloadingQr(true);
     try {
       const fullUrl = formatFullShortUrl(resolveShortUrl(result.code, result.shortUrl));
-      await downloadQrPng(fullUrl, result.code, qrPrefs);
+      await downloadQrPng(fullUrl, result.code, currentQrOptions());
       onNotify?.(`Mengunduh qr-rks-${result.code}.png`);
     } catch {
       onNotify?.('QR belum berhasil diunduh. Coba lagi.');
@@ -286,10 +367,38 @@ export function ShortenForm({
     }
   }
 
+  async function handleDownloadQrSvg() {
+    if (!result || downloadingQr) return;
+    setDownloadingQr(true);
+    try {
+      const fullUrl = formatFullShortUrl(resolveShortUrl(result.code, result.shortUrl));
+      await downloadQrSvg(fullUrl, result.code, currentQrOptions());
+      onNotify?.(`Mengunduh qr-rks-${result.code}.svg`);
+    } catch {
+      onNotify?.('QR SVG belum berhasil diunduh. Coba lagi.');
+    } finally {
+      setDownloadingQr(false);
+    }
+  }
+
+  async function handleCopyQrImage() {
+    if (!result) return;
+    try {
+      const fullUrl = formatFullShortUrl(resolveShortUrl(result.code, result.shortUrl));
+      await copyQrPngToClipboard(fullUrl, currentQrOptions());
+      onNotify?.('Gambar QR disalin ke papan klip.');
+    } catch {
+      onNotify?.('Browser tidak mengizinkan salin gambar QR. Gunakan tombol Unduh.');
+    }
+  }
+
   const resolvedShortUrl = result ? resolveShortUrl(result.code, result.shortUrl) : '';
   const displayShortUrl = resolvedShortUrl ? formatDisplayShortUrl(resolvedShortUrl) : '';
   const fullShortUrl = resolvedShortUrl ? formatFullShortUrl(resolvedShortUrl) : '';
   const isLongDestination = Boolean(result && result.originalUrl.length > 72);
+  const resultExpiry = result ? formatExpiryLabelId(result.expiresAt) : null;
+  const activeExpiryLabel =
+    EXPIRY_OPTIONS.find((item) => item.value === expiresIn)?.label ?? 'Permanen';
 
   return (
     <div className="mx-auto mt-8 w-full max-w-xl text-left">
@@ -361,31 +470,94 @@ export function ShortenForm({
           </button>
         </div>
 
-        <div className="mt-4 flex flex-col items-center">
+        {/* 4-Chip Toolbar */}
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"
-            aria-expanded={showCustom}
-            aria-controls="custom-alias-panel"
-            onClick={() => setShowCustom((prev) => !prev)}
-            className="rks-glass-chip rks-chip-button inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium text-zinc-800"
+            aria-expanded={activePanel === 'alias'}
+            aria-controls="shorten-options-drawer"
+            onClick={() => togglePanel('alias')}
+            className={`rks-glass-chip rks-chip-button inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition ${
+              activePanel === 'alias'
+                ? 'border-zinc-950 bg-zinc-950 text-white'
+                : 'text-zinc-800'
+            }`}
           >
-            {showCustom ? (
-              <Minus className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Plus className="h-4 w-4" aria-hidden="true" />
-            )}
-            <span>Pakai nama alias sendiri</span>
+            <AtSign className="h-4 w-4" aria-hidden="true" />
+            <span>Alias</span>
+            {aliasValue ? (
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  aliasIsValid ? 'bg-emerald-500' : 'bg-rose-500'
+                }`}
+              />
+            ) : null}
           </button>
 
-          <div
-            id="custom-alias-panel"
-            className={`rks-collapse w-full ${showCustom ? 'is-open' : ''}`}
-            aria-hidden={!showCustom}
-            inert={!showCustom}
+          <button
+            type="button"
+            aria-expanded={activePanel === 'expiry'}
+            aria-controls="shorten-options-drawer"
+            onClick={() => togglePanel('expiry')}
+            className={`rks-glass-chip rks-chip-button inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition ${
+              activePanel === 'expiry'
+                ? 'border-zinc-950 bg-zinc-950 text-white'
+                : 'text-zinc-800'
+            }`}
           >
-            <div className="rks-collapse-inner">
-              <div className="mx-auto mt-3 w-full max-w-md">
-                <div className="rks-glass-chip rounded-2xl p-3">
+            <Clock className="h-4 w-4" aria-hidden="true" />
+            <span>{expiresIn ? activeExpiryLabel : 'Kedaluwarsa'}</span>
+          </button>
+
+          <button
+            type="button"
+            aria-expanded={activePanel === 'password'}
+            aria-controls="shorten-options-drawer"
+            onClick={() => togglePanel('password')}
+            className={`rks-glass-chip rks-chip-button inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition ${
+              activePanel === 'password'
+                ? 'border-zinc-950 bg-zinc-950 text-white'
+                : 'text-zinc-800'
+            }`}
+          >
+            <Lock className="h-4 w-4" aria-hidden="true" />
+            <span>Sandi</span>
+            {password ? (
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  passwordValid ? 'bg-emerald-500' : 'bg-rose-500'
+                }`}
+              />
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            aria-expanded={activePanel === 'utm'}
+            aria-controls="shorten-options-drawer"
+            onClick={() => togglePanel('utm')}
+            className={`rks-glass-chip rks-chip-button inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition ${
+              activePanel === 'utm'
+                ? 'border-zinc-950 bg-zinc-950 text-white'
+                : 'text-zinc-800'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            <span>{utmCount > 0 ? `UTM · ${utmCount}` : 'UTM'}</span>
+          </button>
+        </div>
+
+        {/* Unified Collapsible Drawer */}
+        <div
+          id="shorten-options-drawer"
+          className={`rks-collapse w-full ${activePanel ? 'is-open' : ''}`}
+          aria-hidden={!activePanel}
+          inert={!activePanel}
+        >
+          <div className="rks-collapse-inner">
+            <div className="mx-auto mt-3 w-full max-w-lg">
+              {activePanel === 'alias' ? (
+                <div className="rks-glass-chip rounded-2xl p-3.5">
                   <div className="rks-alias-shell flex items-center overflow-hidden rounded-full border border-zinc-300 bg-white pr-3">
                     <span className="flex min-h-11 shrink-0 items-center border-r border-zinc-200 bg-zinc-50 px-3.5 text-sm text-zinc-600 select-none">
                       {displayOrigin}/
@@ -431,7 +603,184 @@ export function ShortenForm({
                     untuk kode acak 5 karakter.
                   </p>
                 </div>
-              </div>
+              ) : null}
+
+              {activePanel === 'expiry' ? (
+                <div className="rks-glass-chip rounded-2xl p-4">
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {EXPIRY_OPTIONS.map((option) => {
+                      const selected = expiresIn === option.value;
+                      return (
+                        <button
+                          key={option.value || 'never'}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setExpiresIn(option.value)}
+                          className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-medium transition ${
+                            selected
+                              ? 'border-zinc-950 bg-zinc-950 text-white'
+                              : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2.5 text-center text-sm text-zinc-600">
+                    Setelah masa berlaku habis, tautan otomatis berhenti mengarah ke halaman tujuan.
+                  </p>
+                </div>
+              ) : null}
+
+              {activePanel === 'password' ? (
+                <div className="rks-glass-chip rounded-2xl p-4">
+                  <div className="flex items-center overflow-hidden rounded-full border border-zinc-300 bg-white pr-2">
+                    <label htmlFor="link-password-input" className="sr-only">
+                      Kata sandi tautan
+                    </label>
+                    <input
+                      id="link-password-input"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      maxLength={64}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      placeholder="Buat kata sandi (4-64 karakter)..."
+                      aria-invalid={Boolean(password && !passwordValid)}
+                      className="min-h-11 w-full min-w-0 bg-transparent px-4 text-sm text-zinc-950 placeholder:text-zinc-500 focus:outline-none sm:text-base"
+                    />
+                    {password ? (
+                      <span
+                        className={`mr-1.5 inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          passwordValid
+                            ? 'bg-emerald-50 text-emerald-800'
+                            : 'bg-rose-50 text-rose-800'
+                        }`}
+                      >
+                        {passwordValid ? 'siap' : 'min 4'}
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                      className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                  <p className="mt-2.5 text-center text-sm text-zinc-600">
+                    Pengunjung harus memasukkan kata sandi ini sebelum diarahkan ke URL tujuan.
+                  </p>
+                </div>
+              ) : null}
+
+              {activePanel === 'utm' ? (
+                <div className="rks-glass-chip rounded-2xl p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {UTM_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => setUtm(preset.utm)}
+                          className="inline-flex min-h-9 cursor-pointer items-center rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-800 transition hover:border-zinc-400"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                    {utmCount > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setUtm(EMPTY_UTM)}
+                        className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        Reset
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="utm-source"
+                        className="mb-1 block text-xs font-semibold text-zinc-700"
+                      >
+                        utm_source
+                      </label>
+                      <input
+                        id="utm-source"
+                        type="text"
+                        value={utm.source}
+                        onChange={(e) => setUtm((p) => ({...p, source: e.target.value}))}
+                        placeholder="instagram, tiktok, wa"
+                        className="min-h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="utm-medium"
+                        className="mb-1 block text-xs font-semibold text-zinc-700"
+                      >
+                        utm_medium
+                      </label>
+                      <input
+                        id="utm-medium"
+                        type="text"
+                        value={utm.medium}
+                        onChange={(e) => setUtm((p) => ({...p, medium: e.target.value}))}
+                        placeholder="social, chat, email"
+                        className="min-h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="utm-campaign"
+                        className="mb-1 block text-xs font-semibold text-zinc-700"
+                      >
+                        utm_campaign
+                      </label>
+                      <input
+                        id="utm-campaign"
+                        type="text"
+                        value={utm.campaign}
+                        onChange={(e) => setUtm((p) => ({...p, campaign: e.target.value}))}
+                        placeholder="promo-lebaran"
+                        className="min-h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="utm-content"
+                        className="mb-1 block text-xs font-semibold text-zinc-700"
+                      >
+                        utm_content
+                      </label>
+                      <input
+                        id="utm-content"
+                        type="text"
+                        value={utm.content}
+                        onChange={(e) => setUtm((p) => ({...p, content: e.target.value}))}
+                        placeholder="tombol-atas (opsional)"
+                        className="min-h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {mergedPreviewUrl && utmCount > 0 ? (
+                    <p className="mt-3 truncate rounded-xl border border-zinc-200 bg-white px-3 py-2 font-mono text-xs text-zinc-700">
+                      {mergedPreviewUrl}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
@@ -486,6 +835,23 @@ export function ShortenForm({
               >
                 {displayShortUrl}
               </a>
+
+              {result.hasPassword || resultExpiry ? (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {result.hasPassword ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-800">
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      Dilindungi sandi
+                    </span>
+                  ) : null}
+                  {resultExpiry ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-800">
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      {resultExpiry.label}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="mt-2">
                 <p
@@ -554,7 +920,26 @@ export function ShortenForm({
                   className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-4 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
-                  {downloadingQr ? 'Menyiapkan...' : `Unduh QR (${qrPrefs.size}px)`}
+                  {downloadingQr ? 'Menyiapkan...' : `PNG (${qrPrefs.size}px)`}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadQrSvg()}
+                  disabled={downloadingQr}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-4 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <FileCode2 className="h-4 w-4" aria-hidden="true" />
+                  SVG
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleCopyQrImage()}
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:text-zinc-950"
+                >
+                  <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                  Salin QR
                 </button>
               </div>
             </div>
@@ -570,7 +955,7 @@ export function ShortenForm({
                 <div
                   className="flex h-36 w-36 items-center justify-center rounded-xl p-2"
                   style={
-                    qrPrefs.transparent
+                    qrPrefs.transparent && !qrWithFrame
                       ? {
                           backgroundColor: '#FFFFFF',
                           backgroundImage:
@@ -586,7 +971,7 @@ export function ShortenForm({
                       alt={`Kode QR untuk ${displayShortUrl}`}
                       width={132}
                       height={132}
-                      className="h-[132px] w-[132px]"
+                      className="max-h-[132px] max-w-[132px] object-contain"
                     />
                   ) : (
                     <span className="font-mono text-xs text-zinc-600">Memuat QR...</span>
@@ -597,10 +982,8 @@ export function ShortenForm({
                   Perbesar QR
                 </span>
               </button>
-              {qrPrefs.transparent ? (
-                <p className="mt-1.5 text-center text-xs text-zinc-600">
-                  Latar transparan
-                </p>
+              {qrPrefs.transparent && !qrWithFrame ? (
+                <p className="mt-1.5 text-center text-xs text-zinc-600">Latar transparan</p>
               ) : null}
             </div>
           </div>
@@ -611,7 +994,7 @@ export function ShortenForm({
                 Warna QR
               </legend>
               {QR_PRESETS.map((preset) => {
-                const selected = qrPrefs.preset === preset.id;
+                const selected = !customQrColor && qrPrefs.preset === preset.id;
                 return (
                   <button
                     key={preset.id}
@@ -619,7 +1002,10 @@ export function ShortenForm({
                     aria-pressed={selected}
                     aria-label={`Warna ${preset.name}`}
                     title={preset.name}
-                    onClick={() => setQrPrefs((prev) => ({...prev, preset: preset.id}))}
+                    onClick={() => {
+                      setCustomQrColor(null);
+                      setQrPrefs((prev) => ({...prev, preset: preset.id}));
+                    }}
                     className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition ${
                       selected
                         ? 'border-zinc-900 bg-zinc-100 text-zinc-950'
@@ -637,6 +1023,23 @@ export function ShortenForm({
                   </button>
                 );
               })}
+
+              <label
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition ${
+                  customQrColor
+                    ? 'border-zinc-900 bg-zinc-100 text-zinc-950'
+                    : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-400'
+                }`}
+              >
+                <input
+                  type="color"
+                  aria-label="Pilih warna QR kustom"
+                  value={customQrColor ?? '#181613'}
+                  onChange={(e) => setCustomQrColor(e.target.value)}
+                  className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+                />
+                <span>Kustom</span>
+              </label>
             </fieldset>
 
             <button
@@ -667,6 +1070,21 @@ export function ShortenForm({
               }`}
             >
               Logo tengah
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={qrWithFrame}
+              aria-label="Bingkai cetak"
+              onClick={() => setQrWithFrame((prev) => !prev)}
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition ${
+                qrWithFrame
+                  ? 'border-zinc-900 bg-zinc-100 text-zinc-950'
+                  : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-400'
+              }`}
+            >
+              <Frame className="h-4 w-4" aria-hidden="true" />
+              Bingkai cetak
             </button>
 
             <fieldset className="flex flex-wrap items-center gap-2">
@@ -735,8 +1153,34 @@ export function ShortenForm({
                 alt={`Kode QR untuk ${displayShortUrl}`}
                 width={260}
                 height={260}
-                className="h-64 w-64"
+                className="max-h-64 max-w-64 object-contain"
               />
+            </div>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleDownloadQr()}
+                className="btn-white-pill inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-4 text-sm"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                PNG
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDownloadQrSvg()}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-sm font-medium text-zinc-800 hover:border-zinc-400"
+              >
+                <FileCode2 className="h-4 w-4" aria-hidden="true" />
+                SVG
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyQrImage()}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-sm font-medium text-zinc-800 hover:border-zinc-400"
+              >
+                <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                Salin
+              </button>
             </div>
             <p className="mt-3 text-sm text-zinc-600">
               Arahkan kamera ponsel ke kode QR di atas untuk membuka tautan.

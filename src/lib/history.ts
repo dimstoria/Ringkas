@@ -8,6 +8,8 @@ export interface HistoryItem {
   clicks?: number;
   /** Short URL returned by the API. Older items have none and fall back to the current origin. */
   shortUrl?: string;
+  expiresAt?: string | null;
+  hasPassword?: boolean;
 }
 
 function isValidHistoryItem(value: unknown): value is HistoryItem {
@@ -21,7 +23,11 @@ function isValidHistoryItem(value: unknown): value is HistoryItem {
     typeof candidate.createdAt === 'string' &&
     (candidate.clicks === undefined || typeof candidate.clicks === 'number') &&
     (candidate.shortUrl === undefined ||
-      (typeof candidate.shortUrl === 'string' && candidate.shortUrl.length > 0))
+      (typeof candidate.shortUrl === 'string' && candidate.shortUrl.length > 0)) &&
+    (candidate.expiresAt === undefined ||
+      candidate.expiresAt === null ||
+      typeof candidate.expiresAt === 'string') &&
+    (candidate.hasPassword === undefined || typeof candidate.hasPassword === 'boolean')
   );
 }
 

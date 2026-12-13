@@ -206,4 +206,55 @@ describe('POST /api/shorten', () => {
     expect(shorten.createShortLink).not.toHaveBeenCalled();
     expect(rateLimit.checkRateLimit).toHaveBeenCalledTimes(1);
   });
+
+  it('rejects invalid expiresIn or short password with 400 before consuming quota', async () => {
+    const badExpiryRes = createResponse();
+    await handler(
+      createRequest({url: 'https://example.com', expiresIn: '99y'}),
+      badExpiryRes as unknown as VercelResponse,
+    );
+    expect(badExpiryRes.statusCode).toBe(400);
+    expect(rateLimit.checkRateLimit).not.toHaveBeenCalled();
+
+    const badPassRes = createResponse();
+    await handler(
+      createRequest({url: 'https://example.com', password: '12'}),
+      badPassRes as unknown as VercelResponse,
+    );
+    expect(badPassRes.statusCode).toBe(400);
+    expect(rateLimit.checkRateLimit).not.toHaveBeenCalled();
+  });
+
+  it('forwards expiry and hashed password when provided', async () => {
+    shorten.createShortLink.mockResolvedValue({
+      ...LINK,
+      expiresAt: '2026-12-14T10:00:00.000Z',
+      passwordHash: 'scrypt$salt$hash',
+    });
+
+    const res = createResponse();
+    await handler(
+      createRequest(
+        {url: 'https://example.com/tujuan', expiresIn: '24h', password: 'rahasia'},
+        {host: 'ringkas.example', 'x-forwarded-proto': 'https'},
+      ),
+      res as unknown as VercelResponse,
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(shorten.createShortLink).toHaveBeenCalledWith(
+      'https://example.com/tujuan',
+      undefined,
+      expect.objectContaining({
+        expiresAt: expect.any(Date),
+        passwordHash: expect.stringMatching(/^scrypt\$/),
+      }),
+    );
+    expect(res.body).toMatchObject({
+      ok: true,
+      code: 'abc12',
+      expiresAt: '2026-12-14T10:00:00.000Z',
+      hasPassword: true,
+    });
+  });
 });

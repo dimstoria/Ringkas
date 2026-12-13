@@ -252,3 +252,11 @@ export async function checkAbuseReportRateLimit(
 ): Promise<RateLimitDecision> {
   return checkRateLimit(headers, env, clientIp, {max: 5, windowSeconds: 600}, 'abuse');
 }
+
+export async function checkUnlockRateLimit(
+  headers: HeaderBag,
+  env: NodeJS.ProcessEnv = process.env,
+  clientIp?: string,
+): Promise<RateLimitDecision> {
+  return checkRateLimit(headers, env, clientIp, {max: 10, windowSeconds: 300}, 'unlock');
+}

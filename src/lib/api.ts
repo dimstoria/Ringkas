@@ -3,6 +3,14 @@ export interface ShortenResponse {
   code: string;
   originalUrl: string;
   shortUrl: string;
+  expiresAt?: string | null;
+  hasPassword?: boolean;
+}
+
+export interface ShortenOptions {
+  customCode?: string;
+  expiresIn?: string;
+  password?: string;
 }
 
 export interface ShortenErrorResponse {
@@ -15,6 +23,9 @@ export interface LinkStatsResponse {
   code: string;
   clicks: number;
   createdAt?: string;
+  status?: 'active' | 'expired' | 'disabled';
+  expiresAt?: string | null;
+  hasPassword?: boolean;
 }
 
 const NETWORK_ERROR_MESSAGE =
@@ -22,14 +33,24 @@ const NETWORK_ERROR_MESSAGE =
 
 export async function shortenUrl(
   url: string,
-  customCode?: string,
+  customCodeOrOptions?: string | ShortenOptions,
 ): Promise<ShortenResponse> {
+  const options: ShortenOptions =
+    typeof customCodeOrOptions === 'string'
+      ? {customCode: customCodeOrOptions}
+      : (customCodeOrOptions ?? {});
+
   let res: Response;
   try {
     res = await fetch('/api/shorten', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({url, customCode: customCode || undefined}),
+      body: JSON.stringify({
+        url,
+        customCode: options.customCode || undefined,
+        expiresIn: options.expiresIn || undefined,
+        password: options.password || undefined,
+      }),
     });
   } catch {
     throw new Error(NETWORK_ERROR_MESSAGE);
@@ -64,5 +85,35 @@ export async function fetchLinkStats(code: string): Promise<LinkStatsResponse | 
     return data;
   } catch {
     return null;
+  }
+}
+
+export async function fetchLinkStatsDetail(
+  code: string,
+): Promise<{ok: true; data: LinkStatsResponse} | {ok: false; error: string; status: number}> {
+  try {
+    const res = await fetch(`/api/stats?code=${encodeURIComponent(code)}&detail=1`, {
+      cache: 'no-store',
+    });
+    const data = (await res.json().catch(() => null)) as
+      | LinkStatsResponse
+      | ShortenErrorResponse
+      | null;
+    if (!res.ok || !data || !data.ok) {
+      const errorMsg =
+        data && 'error' in data && typeof data.error === 'string'
+          ? data.error
+          : res.status === 404
+            ? 'Tautan tidak ditemukan.'
+            : 'Gagal memuat statistik tautan.';
+      return {ok: false, error: errorMsg, status: res.status};
+    }
+    return {ok: true, data};
+  } catch {
+    return {
+      ok: false,
+      error: 'Tidak dapat terhubung ke server. Periksa koneksi internetmu.',
+      status: 0,
+    };
   }
 }

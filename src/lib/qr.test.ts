@@ -2,11 +2,12 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 const qrcode = vi.hoisted(() => ({
   toDataURL: vi.fn(),
+  toString: vi.fn(),
 }));
 
 vi.mock('qrcode', () => ({default: qrcode}));
 
-import {downloadQrPng, generateQrDataUrl} from './qr.js';
+import {downloadQrPng, generateQrDataUrl, generateQrSvg} from './qr.js';
 
 class FakeImage {
   onload: (() => void) | null = null;
@@ -248,5 +249,27 @@ describe('downloadQrPng', () => {
       'https://rks.biz.id/abc12',
       expect.objectContaining({width: 2048}),
     );
+  });
+
+  it('supports custom hex dark color and SVG generation', async () => {
+    qrcode.toString.mockResolvedValue('<svg></svg>');
+
+    await generateQrDataUrl('https://rks.biz.id/abc12', 224, {customDark: '#0F172A'});
+    expect(qrcode.toDataURL).toHaveBeenCalledWith(
+      'https://rks.biz.id/abc12',
+      expect.objectContaining({color: {dark: '#0F172A', light: '#FFFFFF'}}),
+    );
+
+    const svg = await generateQrSvg('https://rks.biz.id/abc12', {
+      customDark: '#0F172A',
+      transparent: true,
+    });
+    expect(svg).toBe('<svg></svg>');
+    expect(qrcode.toString).toHaveBeenCalledWith('https://rks.biz.id/abc12', {
+      type: 'svg',
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: {dark: '#0F172A', light: '#00000000'},
+    });
   });
 });

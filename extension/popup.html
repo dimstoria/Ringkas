@@ -98,10 +98,16 @@
         <p id="message" class="message" role="alert" hidden></p>
 
         <div class="action-row">
-          <label class="alias-toggle">
-            <input id="useAlias" type="checkbox" />
-            <span>+ Alias sendiri</span>
-          </label>
+          <div class="toggle-group">
+            <label class="alias-toggle">
+              <input id="useAlias" type="checkbox" />
+              <span>+ Alias</span>
+            </label>
+            <label class="alias-toggle">
+              <input id="useOptions" type="checkbox" />
+              <span>+ Opsi</span>
+            </label>
+          </div>
           <button id="shortenButton" type="submit">Ringkas</button>
         </div>
 
@@ -113,15 +119,49 @@
           <p class="note">3-32 karakter: huruf, angka, -, _</p>
         </div>
 
+        <div id="optionsRow" class="options-row" hidden>
+          <div class="option-field">
+            <label for="expirySelect">Masa berlaku</label>
+            <select id="expirySelect">
+              <option value="">Permanen</option>
+              <option value="1h">1 jam</option>
+              <option value="24h">24 jam</option>
+              <option value="7d">7 hari</option>
+              <option value="30d">30 hari</option>
+            </select>
+          </div>
+          <div class="option-field">
+            <label for="passwordInput">Kata sandi (opsional)</label>
+            <input
+              id="passwordInput"
+              type="password"
+              autocomplete="new-password"
+              maxlength="64"
+              placeholder="4-64 karakter"
+            />
+          </div>
+        </div>
+
         <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
       </form>
 
       <section id="resultPanel" class="result" hidden aria-live="polite">
         <p id="resultText" class="result-text"></p>
+        <div id="resultMeta" class="result-meta" hidden>
+          <span id="resultClicks" class="meta-chip">0 klik</span>
+          <button id="refreshClicksButton" type="button" class="mini-refresh" title="Segarkan klik" aria-label="Segarkan jumlah klik">&#8635;</button>
+          <span id="resultLock" class="meta-chip" hidden>Terkunci</span>
+          <span id="resultExpiry" class="meta-chip" hidden></span>
+        </div>
         <div class="result-actions">
           <button id="copyDisplayButton" type="button" class="primary">Salin</button>
           <button id="copyFullButton" type="button" class="secondary">Lengkap</button>
           <button id="openButton" type="button" class="secondary">Buka</button>
+          <button id="qrToggleButton" type="button" class="secondary" aria-expanded="false" aria-controls="qrPanel">QR</button>
+        </div>
+        <div id="qrPanel" class="qr-panel" hidden>
+          <img id="qrImage" src="" alt="Kode QR tautan" width="160" height="160" />
+          <button id="downloadQrSvgButton" type="button" class="secondary">Unduh SVG</button>
         </div>
         <p id="resultNote" class="chip" hidden>Dari riwayat</p>
       </section>

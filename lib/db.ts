@@ -37,6 +37,10 @@ function ensureSchema(): Promise<void> {
           clicks INTEGER NOT NULL DEFAULT 0,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         );
+        ALTER TABLE links ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+        ALTER TABLE links ADD COLUMN IF NOT EXISTS password_hash TEXT;
+        ALTER TABLE links ADD COLUMN IF NOT EXISTS disabled_at TIMESTAMPTZ;
+        ALTER TABLE links ADD COLUMN IF NOT EXISTS disabled_reason TEXT;
         CREATE TABLE IF NOT EXISTS rate_limits (
           client_key TEXT PRIMARY KEY,
           window_start TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -71,6 +75,10 @@ export interface LinkRecord {
   originalUrl: string;
   clicks: number;
   createdAt: string;
+  expiresAt?: string | null;
+  passwordHash?: string | null;
+  disabledAt?: string | null;
+  disabledReason?: string | null;
 }
 
 interface LinkRow extends QueryResultRow {
@@ -78,6 +86,15 @@ interface LinkRow extends QueryResultRow {
   original_url: string;
   clicks: number;
   created_at: Date | string;
+  expires_at?: Date | string | null;
+  password_hash?: string | null;
+  disabled_at?: Date | string | null;
+  disabled_reason?: string | null;
+}
+
+function toIsoOrNull(value: Date | string | null | undefined): string | null {
+  if (!value) return null;
+  return value instanceof Date ? value.toISOString() : value;
 }
 
 function mapRow(row: LinkRow): LinkRecord {
@@ -86,14 +103,32 @@ function mapRow(row: LinkRow): LinkRecord {
     originalUrl: row.original_url,
     clicks: row.clicks,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
+    expiresAt: toIsoOrNull(row.expires_at),
+    passwordHash: row.password_hash ?? null,
+    disabledAt: toIsoOrNull(row.disabled_at),
+    disabledReason: row.disabled_reason ?? null,
   };
 }
 
-export async function insertLink(code: string, originalUrl: string): Promise<LinkRecord> {
+export interface InsertLinkOptions {
+  expiresAt?: Date | null;
+  passwordHash?: string | null;
+}
+
+export async function insertLink(
+  code: string,
+  originalUrl: string,
+  options?: InsertLinkOptions,
+): Promise<LinkRecord> {
   await ensureSchema();
   const result = await getPool().query<LinkRow>(
-    'INSERT INTO links (code, original_url) VALUES ($1, $2) RETURNING *',
-    [code.toLowerCase(), originalUrl],
+    'INSERT INTO links (code, original_url, expires_at, password_hash) VALUES ($1, $2, $3, $4) RETURNING *',
+    [
+      code.toLowerCase(),
+      originalUrl,
+      options?.expiresAt ?? null,
+      options?.passwordHash ?? null,
+    ],
   );
   return mapRow(result.rows[0]);
 }
@@ -237,6 +272,8 @@ export async function cleanupExpiredRateLimits(
   }
 }
 
+export const DEFAULT_ABUSE_AUTO_SUSPEND_THRESHOLD = 3;
+
 export async function insertAbuseReport(
   code: string,
   reason: string,
@@ -248,4 +285,58 @@ export async function insertAbuseReport(
     'INSERT INTO abuse_reports (code, reason, details, reporter_key) VALUES ($1, $2, $3, $4)',
     [code.toLowerCase(), reason, details, reporterKey],
   );
+}
+
+export async function countUniqueAbuseReporters(code: string): Promise<number> {
+  await ensureSchema();
+  const result = await getPool().query<{total: string | number}>(
+    'SELECT COUNT(DISTINCT reporter_key) AS total FROM abuse_reports WHERE lower(code) = lower($1)',
+    [code],
+  );
+  return Number(result.rows[0]?.total ?? 0);
+}
+
+export async function disableLink(code: string, reason: string): Promise<boolean> {
+  await ensureSchema();
+  const result = await getPool().query(
+    `UPDATE links
+     SET disabled_at = COALESCE(disabled_at, now()),
+         disabled_reason = COALESCE(NULLIF($2, ''), disabled_reason)
+     WHERE lower(code) = lower($1)`,
+    [code, reason.trim()],
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+export async function enableLink(code: string): Promise<boolean> {
+  await ensureSchema();
+  const result = await getPool().query(
+    'UPDATE links SET disabled_at = NULL, disabled_reason = NULL WHERE lower(code) = lower($1)',
+    [code],
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+export async function recordAbuseReportAndMaybeSuspend(
+  code: string,
+  reason: string,
+  details: string,
+  reporterKey: string,
+  threshold = DEFAULT_ABUSE_AUTO_SUSPEND_THRESHOLD,
+): Promise<{uniqueReporters: number; autoSuspended: boolean}> {
+  await insertAbuseReport(code, reason, details, reporterKey);
+  const uniqueReporters = await countUniqueAbuseReporters(code);
+  const resolvedThreshold =
+    Number.isInteger(threshold) && threshold > 0
+      ? threshold
+      : DEFAULT_ABUSE_AUTO_SUSPEND_THRESHOLD;
+
+  if (uniqueReporters >= resolvedThreshold) {
+    const suspended = await disableLink(
+      code,
+      'Ditangguhkan otomatis karena menerima beberapa laporan penyalahgunaan.',
+    );
+    return {uniqueReporters, autoSuspended: suspended};
+  }
+  return {uniqueReporters, autoSuspended: false};
 }

@@ -1,5 +1,6 @@
 import type {VercelRequest, VercelResponse} from '@vercel/node';
 import {findLinkByCode} from '../lib/db.js';
+import {getLinkStatus} from '../lib/link-security.js';
 import {checkStatsRateLimit, rateLimitHeaders, rateLimitMessage} from '../lib/rate-limit.js';
 import {isValidShortCode} from '../lib/shorten.js';
 
@@ -40,6 +41,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
 
     res.setHeader('Cache-Control', 'no-store');
+    if (req.query.detail === '1') {
+      res.status(200).json({
+        ok: true,
+        code: link.code,
+        clicks: link.clicks,
+        status: getLinkStatus(link),
+        expiresAt: link.expiresAt ?? null,
+        hasPassword: Boolean(link.passwordHash),
+      });
+      return;
+    }
+
     res.status(200).json({
       ok: true,
       code: link.code,

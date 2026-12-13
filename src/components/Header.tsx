@@ -1,7 +1,11 @@
-import {Menu, X} from 'lucide-react';
+import {BarChart3, Menu, X} from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
 
-export function Header() {
+interface HeaderProps {
+  onOpenStats?: () => void;
+}
+
+export function Header({onOpenStats}: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -57,6 +61,16 @@ export function Header() {
           >
             FAQ
           </a>
+          {onOpenStats ? (
+            <button
+              type="button"
+              onClick={onOpenStats}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3 transition hover:text-zinc-950"
+            >
+              <BarChart3 className="h-4 w-4" aria-hidden="true" />
+              <span>Cek Statistik</span>
+            </button>
+          ) : null}
         </nav>
 
         <div className="flex items-center gap-2.5">
@@ -119,6 +133,19 @@ export function Header() {
           >
             FAQ
           </a>
+          {onOpenStats ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenStats();
+              }}
+              className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left transition hover:bg-zinc-50 hover:text-zinc-950"
+            >
+              <BarChart3 className="h-4 w-4" aria-hidden="true" />
+              <span>Cek Statistik</span>
+            </button>
+          ) : null}
         </div>
       </div>
     </header>

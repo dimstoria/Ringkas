@@ -1,6 +1,11 @@
 import type {VercelRequest, VercelResponse} from '@vercel/node';
 import {checkUrlAbuse} from '../lib/abuse.js';
 import {
+  hashLinkPassword,
+  parseExpiresIn,
+  validateLinkPassword,
+} from '../lib/link-security.js';
+import {
   checkRateLimit,
   rateLimitHeaders,
   rateLimitMessage,
@@ -32,7 +37,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return;
   }
 
-  const body = (req.body || {}) as {url?: unknown; customCode?: unknown};
+  const body = (req.body || {}) as {
+    url?: unknown;
+    customCode?: unknown;
+    expiresIn?: unknown;
+    password?: unknown;
+  };
   const url = typeof body.url === 'string' ? body.url.trim() : '';
   const customCodeRaw = typeof body.customCode === 'string' ? body.customCode.trim() : '';
 
@@ -50,6 +60,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       error:
         'Alias harus berisi 3-32 karakter berupa huruf, angka, tanda hubung (-), atau garis bawah (_), dan bukan kata sistem.',
     });
+    return;
+  }
+
+  const expiry = parseExpiresIn(body.expiresIn);
+  if (!expiry.valid) {
+    res.status(400).json({ok: false, error: expiry.error || 'Masa berlaku tidak valid.'});
+    return;
+  }
+
+  const passwordCheck = validateLinkPassword(body.password);
+  if (!passwordCheck.valid) {
+    res.status(400).json({ok: false, error: passwordCheck.error || 'Kata sandi tidak valid.'});
     return;
   }
 
@@ -81,7 +103,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
 
   try {
-    const link = await createShortLink(url, customCodeRaw || undefined);
+    const passwordHash = passwordCheck.password ? hashLinkPassword(passwordCheck.password) : null;
+    const linkOptions =
+      expiry.expiresAt || passwordHash
+        ? {expiresAt: expiry.expiresAt, passwordHash}
+        : undefined;
+    const link = await createShortLink(url, customCodeRaw || undefined, linkOptions);
 
     const baseUrl = resolveBaseUrl(req);
     res.status(201).json({
@@ -89,6 +116,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       code: link.code,
       originalUrl: link.originalUrl,
       shortUrl: `${baseUrl}/${link.code}`,
+      expiresAt: link.expiresAt ?? null,
+      hasPassword: Boolean(link.passwordHash),
     });
   } catch (err) {
     if (err instanceof ShortenError) {

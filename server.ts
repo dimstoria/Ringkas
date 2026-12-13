@@ -1,16 +1,40 @@
 import 'dotenv/config';
 import express, {type NextFunction, type Request, type Response} from 'express';
+import {timingSafeEqual} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import QRCode from 'qrcode';
 import type {ViteDevServer} from 'vite';
 import {checkUrlAbuse} from './lib/abuse.js';
-import {findLinkByCode, incrementClicks, insertAbuseReport} from './lib/db.js';
+import {
+  DEFAULT_ABUSE_AUTO_SUSPEND_THRESHOLD,
+  disableLink,
+  enableLink,
+  findLinkByCode,
+  incrementClicks,
+  recordAbuseReportAndMaybeSuspend,
+} from './lib/db.js';
+import {
+  getLinkStatus,
+  hashLinkPassword,
+  isLinkDisabled,
+  isLinkExpired,
+  MAX_PASSWORD_LENGTH,
+  NO_STORE_HTML_HEADERS,
+  parseExpiresIn,
+  renderDisabledLinkHtml,
+  renderExpiredLinkHtml,
+  renderPasswordGateHtml,
+  validateLinkPassword,
+  verifyLinkPassword,
+} from './lib/link-security.js';
 import {NOT_FOUND_HEADERS, NOT_FOUND_HTML} from './lib/not-found.js';
 import {
   checkAbuseReportRateLimit,
   checkRateLimit,
   checkStatsRateLimit,
+  checkUnlockRateLimit,
   hashClientKey,
   rateLimitHeaders,
   rateLimitMessage,
@@ -121,6 +145,17 @@ async function startServer(): Promise<void> {
         return;
       }
       res.setHeader('Cache-Control', 'no-store');
+      if (req.query.detail === '1') {
+        res.status(200).json({
+          ok: true,
+          code: link.code,
+          clicks: link.clicks,
+          status: getLinkStatus(link),
+          expiresAt: link.expiresAt ?? null,
+          hasPassword: Boolean(link.passwordHash),
+        });
+        return;
+      }
       res.status(200).json({
         ok: true,
         code: link.code,
@@ -132,8 +167,50 @@ async function startServer(): Promise<void> {
     }
   });
 
+  app.get('/api/qr', async (req: Request, res: Response) => {
+    const code = typeof req.query.code === 'string' ? req.query.code.trim() : '';
+    if (!code || !isValidShortCode(code)) {
+      res.status(400).json({ok: false, error: 'Kode tautan tidak valid.'});
+      return;
+    }
+    const rawColor = typeof req.query.color === 'string' ? req.query.color.trim() : '';
+    const darkColor = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor : '#181613';
+    const transparent = req.query.transparent === '1' || req.query.transparent === 'true';
+
+    try {
+      const shortUrl = `${resolveBaseUrl(req)}/${code}`;
+      const svg = await QRCode.toString(shortUrl, {
+        type: 'svg',
+        margin: 1,
+        errorCorrectionLevel: 'M',
+        color: {
+          dark: darkColor,
+          light: transparent ? '#00000000' : '#FFFFFF',
+        },
+      });
+      res
+        .status(200)
+        .set({
+          'Content-Type': 'image/svg+xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+          'Content-Security-Policy': "default-src 'none'",
+          'X-Content-Type-Options': 'nosniff',
+          'X-Robots-Tag': 'noindex',
+        })
+        .send(svg);
+    } catch (err) {
+      console.error('QR generation failed:', err);
+      res.status(500).json({ok: false, error: 'Gagal membuat kode QR.'});
+    }
+  });
+
   app.post('/api/shorten', async (req: Request, res: Response) => {
-    const body = (req.body || {}) as {url?: unknown; customCode?: unknown};
+    const body = (req.body || {}) as {
+      url?: unknown;
+      customCode?: unknown;
+      expiresIn?: unknown;
+      password?: unknown;
+    };
     const url = typeof body.url === 'string' ? body.url.trim() : '';
     const customCodeRaw = typeof body.customCode === 'string' ? body.customCode.trim() : '';
 
@@ -151,6 +228,18 @@ async function startServer(): Promise<void> {
         error:
           'Alias harus berisi 3-32 karakter berupa huruf, angka, tanda hubung (-), atau garis bawah (_), dan bukan kata sistem.',
       });
+      return;
+    }
+
+    const expiry = parseExpiresIn(body.expiresIn);
+    if (!expiry.valid) {
+      res.status(400).json({ok: false, error: expiry.error || 'Masa berlaku tidak valid.'});
+      return;
+    }
+
+    const passwordCheck = validateLinkPassword(body.password);
+    if (!passwordCheck.valid) {
+      res.status(400).json({ok: false, error: passwordCheck.error || 'Kata sandi tidak valid.'});
       return;
     }
 
@@ -182,7 +271,12 @@ async function startServer(): Promise<void> {
     }
 
     try {
-      const link = await createShortLink(url, customCodeRaw || undefined);
+      const passwordHash = passwordCheck.password ? hashLinkPassword(passwordCheck.password) : null;
+      const linkOptions =
+        expiry.expiresAt || passwordHash
+          ? {expiresAt: expiry.expiresAt, passwordHash}
+          : undefined;
+      const link = await createShortLink(url, customCodeRaw || undefined, linkOptions);
 
       const baseUrl = resolveBaseUrl(req);
       res.status(201).json({
@@ -190,6 +284,8 @@ async function startServer(): Promise<void> {
         code: link.code,
         originalUrl: link.originalUrl,
         shortUrl: `${baseUrl}/${link.code}`,
+        expiresAt: link.expiresAt ?? null,
+        hasPassword: Boolean(link.passwordHash),
       });
     } catch (err) {
       if (err instanceof ShortenError) {
@@ -259,15 +355,163 @@ async function startServer(): Promise<void> {
 
     try {
       const reporterKey = hashClientKey(clientIp, 'abuse');
-      await insertAbuseReport(code, reason, details, reporterKey);
-      const okMsg = `Laporan untuk rks.biz.id/${code} diterima. Terima kasih sudah membantu menjaga Ringkas tetap aman.`;
-      if (jsonMode) res.status(201).json({ok: true, message: okMsg});
-      else res.status(201).type('html').send(renderReportAbuseHtml({status: 'success', message: okMsg}));
+      const rawThreshold = Number(process.env.ABUSE_AUTO_SUSPEND_THRESHOLD);
+      const threshold =
+        Number.isInteger(rawThreshold) && rawThreshold > 0
+          ? rawThreshold
+          : DEFAULT_ABUSE_AUTO_SUSPEND_THRESHOLD;
+      const result = await recordAbuseReportAndMaybeSuspend(
+        code,
+        reason,
+        details,
+        reporterKey,
+        threshold,
+      );
+      const okMsg = result.autoSuspended
+        ? `Laporan untuk rks.biz.id/${code} diterima. Karena beberapa laporan masuk, tautan ini ditangguhkan sementara untuk peninjauan.`
+        : `Laporan untuk rks.biz.id/${code} diterima. Terima kasih sudah membantu menjaga Ringkas tetap aman.`;
+      if (jsonMode) {
+        res.status(201).json({ok: true, message: okMsg, autoSuspended: result.autoSuspended});
+      } else {
+        res.status(201).type('html').send(renderReportAbuseHtml({status: 'success', message: okMsg}));
+      }
     } catch (err) {
       console.error('Failed to store abuse report:', err);
       const msg = 'Laporan belum dapat disimpan saat ini. Silakan coba lagi.';
       if (jsonMode) res.status(500).json({ok: false, error: msg});
       else res.status(500).type('html').send(renderReportAbuseHtml({status: 'error', message: msg, code}));
+    }
+  });
+
+  app.post('/api/unlock', async (req: Request, res: Response) => {
+    const jsonMode = wantsJson(req);
+    const body = (req.body || {}) as {code?: unknown; password?: unknown};
+    const code = typeof body.code === 'string' ? body.code.trim() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const clientIp = resolveExpressClientIp(req);
+
+    if (!code || !isValidShortCode(code)) {
+      if (jsonMode) res.status(400).json({ok: false, error: 'Kode tautan tidak valid.'});
+      else sendNotFound(res);
+      return;
+    }
+
+    try {
+      const limit = await checkUnlockRateLimit(req.headers, process.env, clientIp);
+      if (!limit.allowed) {
+        const msg = rateLimitMessage(limit);
+        res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+        if (jsonMode) res.status(429).json({ok: false, error: msg});
+        else res.status(429).set(NO_STORE_HTML_HEADERS).send(renderPasswordGateHtml({code, error: msg}));
+        return;
+      }
+    } catch (err) {
+      console.error('Unlock rate limit check failed:', err);
+      const msg = 'Gagal memverifikasi kata sandi. Silakan coba lagi.';
+      if (jsonMode) res.status(500).json({ok: false, error: msg});
+      else res.status(500).set(NO_STORE_HTML_HEADERS).send(renderPasswordGateHtml({code, error: msg}));
+      return;
+    }
+
+    if (!password || password.length > MAX_PASSWORD_LENGTH) {
+      const msg = 'Masukkan kata sandi tautan yang valid.';
+      if (jsonMode) res.status(400).json({ok: false, error: msg});
+      else res.status(400).set(NO_STORE_HTML_HEADERS).send(renderPasswordGateHtml({code, error: msg}));
+      return;
+    }
+
+    let link;
+    try {
+      link = await findLinkByCode(code);
+    } catch (err) {
+      console.error('Unlock lookup failed:', err);
+      const msg = 'Gagal memuat tautan. Silakan coba lagi.';
+      if (jsonMode) res.status(500).json({ok: false, error: msg});
+      else res.status(500).set(NO_STORE_HTML_HEADERS).send(renderPasswordGateHtml({code, error: msg}));
+      return;
+    }
+
+    if (!link) {
+      if (jsonMode) res.status(404).json({ok: false, error: 'Tautan tidak ditemukan.'});
+      else sendNotFound(res);
+      return;
+    }
+
+    if (isLinkDisabled(link.disabledAt)) {
+      if (jsonMode) res.status(451).json({ok: false, error: 'Tautan ini telah ditangguhkan.'});
+      else res.status(451).set(NO_STORE_HTML_HEADERS).send(renderDisabledLinkHtml(link.code, link.disabledReason));
+      return;
+    }
+
+    if (isLinkExpired(link.expiresAt)) {
+      if (jsonMode) res.status(410).json({ok: false, error: 'Tautan ini sudah kedaluwarsa.'});
+      else res.status(410).set(NO_STORE_HTML_HEADERS).send(renderExpiredLinkHtml(link.code));
+      return;
+    }
+
+    if (link.passwordHash && !verifyLinkPassword(password, link.passwordHash)) {
+      const msg = 'Kata sandi salah. Periksa kembali lalu coba lagi.';
+      if (jsonMode) res.status(401).json({ok: false, error: msg});
+      else res.status(401).set(NO_STORE_HTML_HEADERS).send(renderPasswordGateHtml({code: link.code, error: msg}));
+      return;
+    }
+
+    if (shouldCountClick('GET', req.headers, link.code, clientIp)) {
+      try {
+        await incrementClicks(link.code);
+      } catch (err) {
+        console.error('Failed to increment clicks on unlock:', err);
+      }
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+    if (jsonMode) res.status(200).json({ok: true, originalUrl: link.originalUrl});
+    else res.redirect(303, link.originalUrl);
+  });
+
+  app.post('/api/admin-links', async (req: Request, res: Response) => {
+    const secret = process.env.ADMIN_SECRET?.trim();
+    if (!secret) {
+      res.status(503).json({ok: false, error: 'Moderasi admin belum dikonfigurasi.'});
+      return;
+    }
+    const auth = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
+    const candidate = auth.startsWith('Bearer ') ? auth.slice('Bearer '.length) : '';
+    const candBuf = Buffer.from(candidate);
+    const secBuf = Buffer.from(secret);
+    if (!auth.startsWith('Bearer ') || candBuf.length !== secBuf.length || !timingSafeEqual(candBuf, secBuf)) {
+      res.status(401).json({ok: false, error: 'Tidak terotorisasi.'});
+      return;
+    }
+
+    const body = (req.body || {}) as {code?: unknown; action?: unknown; reason?: unknown};
+    const code = typeof body.code === 'string' ? body.code.trim().toLowerCase() : '';
+    const action = typeof body.action === 'string' ? body.action.trim().toLowerCase() : '';
+    const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 240) : '';
+
+    if (!code || !isValidShortCode(code)) {
+      res.status(400).json({ok: false, error: 'Kode tautan tidak valid.'});
+      return;
+    }
+    if (action !== 'disable' && action !== 'enable') {
+      res.status(400).json({ok: false, error: 'Aksi harus berupa disable atau enable.'});
+      return;
+    }
+
+    try {
+      const updated =
+        action === 'disable'
+          ? await disableLink(code, reason || 'Dinonaktifkan oleh pengelola Ringkas.')
+          : await enableLink(code);
+      if (!updated) {
+        res.status(404).json({ok: false, error: 'Tautan tidak ditemukan.'});
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json({ok: true, code, status: action === 'disable' ? 'disabled' : 'active'});
+    } catch (err) {
+      console.error('Admin link action failed:', err);
+      res.status(500).json({ok: false, error: 'Gagal memperbarui status tautan.'});
     }
   });
 
@@ -306,6 +550,24 @@ async function startServer(): Promise<void> {
       return;
     }
 
+    if (isLinkDisabled(link.disabledAt)) {
+      res
+        .status(451)
+        .set(NO_STORE_HTML_HEADERS)
+        .send(renderDisabledLinkHtml(link.code, link.disabledReason));
+      return;
+    }
+
+    if (isLinkExpired(link.expiresAt)) {
+      res.status(410).set(NO_STORE_HTML_HEADERS).send(renderExpiredLinkHtml(link.code));
+      return;
+    }
+
+    if (link.passwordHash) {
+      res.status(200).set(NO_STORE_HTML_HEADERS).send(renderPasswordGateHtml({code: link.code}));
+      return;
+    }
+
     if (shouldCountClick(req.method, req.headers, link.code, resolveExpressClientIp(req))) {
       try {
         await incrementClicks(link.code);
@@ -314,7 +576,15 @@ async function startServer(): Promise<void> {
       }
     }
 
-    res.setHeader('Cache-Control', REDIRECT_CACHE_CONTROL);
+    let cacheControl = REDIRECT_CACHE_CONTROL;
+    if (link.expiresAt) {
+      const remainingSec = Math.floor((Date.parse(link.expiresAt) - Date.now()) / 1000);
+      cacheControl =
+        !Number.isFinite(remainingSec) || remainingSec < 5
+          ? 'no-store'
+          : `public, max-age=${Math.min(30, remainingSec)}, s-maxage=${Math.min(30, remainingSec)}`;
+    }
+    res.setHeader('Cache-Control', cacheControl);
     res.redirect(302, link.originalUrl);
   });
 

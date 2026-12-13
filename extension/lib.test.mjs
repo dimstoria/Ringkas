@@ -189,3 +189,20 @@ test('findHistoryByUrl memakai URL ternormalisasi dan tidak memakai yang sudah d
   assert.equal(lib.findHistoryByUrl(null, 'https://example.com/lain'), null);
   assert.equal(lib.findHistoryByUrl('bukan array', 'https://example.com/lain'), null);
 });
+
+test('opsi masa berlaku, kata sandi, QR URL, dan stats helper pada extension', async () => {
+  assert.deepEqual(
+    lib.buildPayload('https://example.com/a', 'vip', {expiresIn: '24h', password: 'secret'}),
+    {url: 'https://example.com/a', customCode: 'vip', expiresIn: '24h', password: 'secret'},
+  );
+  assert.equal(lib.validatePassword(''), null);
+  assert.equal(lib.validatePassword('rahasia'), null);
+  assert.match(lib.validatePassword('12'), /4-64 karakter/);
+  assert.equal(lib.buildQrUrl('abc 12'), 'https://rks.biz.id/api/qr?code=abc%2012');
+
+  const stats = await lib.fetchStatsWithFetch(
+    async () => ({ok: true, json: async () => ({ok: true, code: 'abc12', clicks: 42})}),
+    'abc12',
+  );
+  assert.deepEqual(stats, {ok: true, clicks: 42});
+});

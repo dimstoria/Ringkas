@@ -6,6 +6,8 @@
 
   var PUBLIC_DOMAIN = 'rks.biz.id';
   var API_ENDPOINT = 'https://' + PUBLIC_DOMAIN + '/api/shorten';
+  var STATS_ENDPOINT = 'https://' + PUBLIC_DOMAIN + '/api/stats';
+  var QR_ENDPOINT = 'https://' + PUBLIC_DOMAIN + '/api/qr';
   var WEBSITE_URL = 'https://' + PUBLIC_DOMAIN + '/';
 
   var RESERVED_CODES = new Set([
@@ -62,10 +64,21 @@
     return null;
   }
 
-  function validateShortenInput(urlRaw, customCodeRaw) {
+  function validatePassword(raw) {
+    var pwd = raw == null ? '' : String(raw);
+    if (!pwd) return null;
+    if (pwd.length < 4 || pwd.length > 64) {
+      return 'Kata sandi harus terdiri dari 4-64 karakter.';
+    }
+    return null;
+  }
+
+  function validateShortenInput(urlRaw, customCodeRaw, passwordRaw) {
     var urlError = validateUrl(urlRaw);
     if (urlError) return urlError;
-    return validateAlias(customCodeRaw == null ? '' : customCodeRaw);
+    var aliasError = validateAlias(customCodeRaw == null ? '' : customCodeRaw);
+    if (aliasError) return aliasError;
+    return validatePassword(passwordRaw);
   }
 
   function formatDisplay(input) {
@@ -94,22 +107,32 @@
     return slash >= 0 ? display.slice(slash + 1) : display;
   }
 
-  function buildPayload(url, customCode) {
+  function buildPayload(url, customCode, options) {
     var payload = { url: String(url == null ? '' : url).trim() };
     var alias = String(customCode == null ? '' : customCode).trim();
     if (alias) payload.customCode = alias;
+    if (options && typeof options === 'object') {
+      var expiresIn = String(options.expiresIn == null ? '' : options.expiresIn).trim();
+      if (expiresIn) payload.expiresIn = expiresIn;
+      var password = options.password == null ? '' : String(options.password);
+      if (password) payload.password = password;
+    }
     return payload;
   }
 
-  function buildShortenRequest(url, customCode) {
+  function buildShortenRequest(url, customCode, options) {
     return {
       endpoint: API_ENDPOINT,
       options: {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPayload(url, customCode)),
+        body: JSON.stringify(buildPayload(url, customCode, options)),
       },
     };
+  }
+
+  function buildQrUrl(code) {
+    return QR_ENDPOINT + '?code=' + encodeURIComponent(String(code == null ? '' : code).trim());
   }
 
   function fallbackErrorForStatus(status) {
@@ -123,7 +146,7 @@
     var body = data && typeof data === 'object' ? data : {};
     if (status >= 200 && status < 300 && body.ok && body.code) {
       var full = body.shortUrl ? formatFull(body.shortUrl) : fullFromCode(body.code);
-      return {
+      var out = {
         ok: true,
         code: String(body.code),
         originalUrl: body.originalUrl ? String(body.originalUrl) : '',
@@ -131,17 +154,24 @@
         display: formatDisplay(full),
         full: full,
       };
+      if (Object.prototype.hasOwnProperty.call(body, 'expiresAt')) {
+        out.expiresAt = body.expiresAt || null;
+      }
+      if (Object.prototype.hasOwnProperty.call(body, 'hasPassword')) {
+        out.hasPassword = Boolean(body.hasPassword);
+      }
+      return out;
     }
     var serverError = typeof body.error === 'string' && body.error.trim() ? body.error : '';
     return { ok: false, error: serverError || fallbackErrorForStatus(status), status: status };
   }
 
-  async function shortenWithFetch(fetchFn, url, customCode) {
+  async function shortenWithFetch(fetchFn, url, customCode, options) {
     var doFetch = fetchFn || (typeof fetch !== 'undefined' ? fetch : null);
     if (!doFetch) {
       return { ok: false, error: 'Tidak dapat terhubung ke server Ringkas. Periksa koneksi internetmu.' };
     }
-    var request = buildShortenRequest(url, customCode);
+    var request = buildShortenRequest(url, customCode, options);
     var response;
     try {
       response = await doFetch(request.endpoint, request.options);
@@ -156,6 +186,20 @@
     }
     var status = typeof response.status === 'number' ? response.status : response.ok ? 200 : 500;
     return parseApiResponse(status, data);
+  }
+
+  async function fetchStatsWithFetch(fetchFn, code) {
+    var doFetch = fetchFn || (typeof fetch !== 'undefined' ? fetch : null);
+    if (!doFetch || !code) return { ok: false };
+    try {
+      var res = await doFetch(STATS_ENDPOINT + '?code=' + encodeURIComponent(String(code).trim()));
+      if (!res || !res.ok) return { ok: false };
+      var body = await res.json();
+      if (!body || body.ok !== true || typeof body.clicks !== 'number') return { ok: false };
+      return { ok: true, clicks: body.clicks };
+    } catch (e) {
+      return { ok: false };
+    }
   }
 
   /* Kunci storage untuk preferensi salin otomatis & ringkas otomatis pada popup. */
@@ -219,6 +263,8 @@
   var api = {
     PUBLIC_DOMAIN: PUBLIC_DOMAIN,
     API_ENDPOINT: API_ENDPOINT,
+    STATS_ENDPOINT: STATS_ENDPOINT,
+    QR_ENDPOINT: QR_ENDPOINT,
     WEBSITE_URL: WEBSITE_URL,
     RESERVED_CODES: Array.from(RESERVED_CODES),
     isHttpUrl: isHttpUrl,
@@ -227,6 +273,7 @@
     isValidClientAlias: isValidClientAlias,
     validateUrl: validateUrl,
     validateAlias: validateAlias,
+    validatePassword: validatePassword,
     validateShortenInput: validateShortenInput,
     formatDisplay: formatDisplay,
     formatFull: formatFull,
@@ -237,8 +284,10 @@
     extractCode: extractCode,
     buildPayload: buildPayload,
     buildShortenRequest: buildShortenRequest,
+    buildQrUrl: buildQrUrl,
     parseApiResponse: parseApiResponse,
     shortenWithFetch: shortenWithFetch,
+    fetchStatsWithFetch: fetchStatsWithFetch,
     SETTINGS_KEY: SETTINGS_KEY,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     parseSettings: parseSettings,
