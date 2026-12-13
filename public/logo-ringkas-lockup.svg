@@ -1,16 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 36" width="156" height="36" fill="none" role="img" aria-label="Ringkas">
-  <rect x="1" y="3" width="30" height="30" rx="9" fill="#18181b" />
-  <path
-    d="M12.5 21.5l-1.4 1.4a3.2 3.2 0 1 1-4.5-4.5l3.2-3.2a3.2 3.2 0 0 1 4.5 0m5.2-.7l1.4-1.4a3.2 3.2 0 1 1 4.5 4.5l-3.2 3.2a3.2 3.2 0 0 1-4.5 0M13.2 20.8l5.6-5.6"
-    stroke="#ffffff"
-    stroke-width="2.2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+  <rect x="1" y="3" width="30" height="30" rx="8.5" fill="#09090b" />
+  <g transform="translate(6.8 8.8) scale(0.052 0.052)">
+    <path
+      d="M150 14H278L192 202L237 289H272L229 202L315 14H360L275 202L339 331H210L146 202L212 56H177L49 331H3L150 14Z"
+      fill="#ffffff"
+    />
+  </g>
   <text
-    x="41"
+    x="40"
     y="25.5"
-    fill="#18181b"
+    fill="#09090b"
     font-family="'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif"
     font-size="22"
     font-weight="800"
