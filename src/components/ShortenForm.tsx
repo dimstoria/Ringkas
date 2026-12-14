@@ -51,6 +51,8 @@ import {
 } from '../lib/qr-prefs.js';
 import {appendUtmParams, countActiveUtm, EMPTY_UTM, UTM_PRESETS, type UtmParams} from '../lib/utm.js';
 
+import type {AgentExpression} from './Agent3D.js';
+
 export interface PrefillAliasRequest {
   value: string;
   nonce: number;
@@ -60,7 +62,7 @@ interface ShortenFormProps {
   onLinkCreated: (item: HistoryItem) => void;
   onClicksUpdated?: (code: string, clicks: number) => void;
   prefillAlias?: PrefillAliasRequest | null;
-  onAliasChange?: (alias: string) => void;
+  onExpressionChange?: (expression: AgentExpression) => void;
   onNotify?: (message: string) => void;
 }
 
@@ -87,7 +89,7 @@ export function ShortenForm({
   onLinkCreated,
   onClicksUpdated,
   prefillAlias,
-  onAliasChange,
+  onExpressionChange,
   onNotify,
 }: ShortenFormProps) {
   const [url, setUrl] = useState('');
@@ -124,12 +126,34 @@ export function ShortenForm({
     if (!prefillAlias) return;
     setActivePanel('alias');
     setCustomCode(prefillAlias.value);
-    onAliasChange?.(prefillAlias.value);
     setError(null);
     window.setTimeout(() => {
       urlInputRef.current?.focus();
     }, 260);
-  }, [prefillAlias, onAliasChange]);
+  }, [prefillAlias]);
+
+  useEffect(() => {
+    if (!onExpressionChange) return;
+    if (loading) {
+      onExpressionChange('loading');
+      return;
+    }
+    if (error) {
+      onExpressionChange('error');
+      const timer = window.setTimeout(() => onExpressionChange('idle'), 2600);
+      return () => window.clearTimeout(timer);
+    }
+    if (result) {
+      onExpressionChange('success');
+      const timer = window.setTimeout(() => onExpressionChange('idle'), 3200);
+      return () => window.clearTimeout(timer);
+    }
+    if (url.trim() || customCode.trim()) {
+      onExpressionChange('typing');
+      return;
+    }
+    onExpressionChange('idle');
+  }, [loading, error, result, url, customCode, onExpressionChange]);
 
   useEffect(() => {
     saveQrPreferences(qrPrefs);
@@ -579,10 +603,7 @@ export function ShortenForm({
                       spellCheck={false}
                       maxLength={32}
                       value={customCode}
-                      onChange={(event) => {
-                        setCustomCode(event.target.value);
-                        onAliasChange?.(event.target.value);
-                      }}
+                      onChange={(event) => setCustomCode(event.target.value)}
                       placeholder="promo-kamu"
                       aria-invalid={Boolean(aliasValue && !aliasIsValid)}
                       aria-describedby={error ? 'alias-helper shorten-error' : 'alias-helper'}

@@ -1,8 +1,8 @@
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
+import {Agent3D, type AgentExpression} from './components/Agent3D.js';
 import {FaqSection} from './components/FaqSection.js';
 import {Footer} from './components/Footer.js';
 import {Header} from './components/Header.js';
-import {Hero3DShowcase} from './components/Hero3DShowcase.js';
 import {HowItWorks} from './components/HowItWorks.js';
 import {LinkHistory} from './components/LinkHistory.js';
 import {ShortenForm, type PrefillAliasRequest} from './components/ShortenForm.js';
@@ -25,7 +25,7 @@ function motionDelay(delayMs: number): CSSProperties {
 function App() {
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
   const [prefillAlias, setPrefillAlias] = useState<PrefillAliasRequest | null>(null);
-  const [liveAlias, setLiveAlias] = useState('');
+  const [agentExpression, setAgentExpression] = useState<AgentExpression>('idle');
   const [statsOpen, setStatsOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -162,15 +162,15 @@ function App() {
                     onLinkCreated={handleLinkCreated}
                     onClicksUpdated={handleClicksUpdated}
                     prefillAlias={prefillAlias}
-                    onAliasChange={setLiveAlias}
+                    onExpressionChange={setAgentExpression}
                     onNotify={showToast}
                   />
                 </div>
               </div>
 
-              {/* Right Column: Interactive 3D Floating QR & Ribbon-R */}
+              {/* Right Column: Interactive 3D R-Bot Agent */}
               <div className="rks-hero-stagger hidden lg:block" style={motionDelay(180)}>
-                <Hero3DShowcase aliasPreview={liveAlias} />
+                <Agent3D expression={agentExpression} />
               </div>
             </div>
 
