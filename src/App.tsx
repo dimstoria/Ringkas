@@ -134,23 +134,26 @@ function App() {
       />
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        {/* HERO SECTION — Full-bleed Interactive Spline 3D + Docked Shortener */}
-        <section id="shorten" className="relative scroll-mt-20 overflow-hidden bg-[#040407]">
-          <div className="relative h-[56vh] min-h-[400px] max-h-[580px] w-full bg-[#040407]">
+        {/* HERO SECTION — Full-Viewport Interactive Spline 3D + Docked Shortener */}
+        <section
+          id="shorten"
+          className="relative flex min-h-[calc(100dvh-4rem)] scroll-mt-20 flex-col justify-end overflow-hidden bg-[#040407]"
+        >
+          <div className="absolute inset-x-0 top-0 z-0 h-[calc(100dvh-4rem)] min-h-[640px] w-full bg-[#040407]">
             <Suspense fallback={null}>
               <SplineHeroStage />
             </Suspense>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#040407] via-[#040407]/45 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#040407] via-[#040407]/75 to-transparent"
             />
           </div>
 
           <div
             id="shorten-form-anchor"
-            className="relative z-10 mx-auto -mt-12 w-full max-w-3xl px-5 pb-14 sm:px-8"
+            className="pointer-events-none relative z-10 mx-auto w-full max-w-3xl px-5 pt-[56vh] pb-12 sm:px-8 sm:pt-[60vh]"
           >
-            <div className="mb-6 text-center">
+            <div className="mb-5 text-center">
               <p className="font-mono text-xs font-semibold tracking-[0.18em] text-indigo-300 uppercase">
                 rks.biz.id &middot; Pemendek Tautan &amp; QR
               </p>
@@ -164,12 +167,14 @@ function App() {
               </p>
             </div>
 
-            <ShortenForm
-              onLinkCreated={handleLinkCreated}
-              onClicksUpdated={handleClicksUpdated}
-              prefillAlias={prefillAlias}
-              onNotify={showToast}
-            />
+            <div className="pointer-events-auto">
+              <ShortenForm
+                onLinkCreated={handleLinkCreated}
+                onClicksUpdated={handleClicksUpdated}
+                prefillAlias={prefillAlias}
+                onNotify={showToast}
+              />
+            </div>
           </div>
         </section>
 
