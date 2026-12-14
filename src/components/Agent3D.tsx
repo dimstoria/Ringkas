@@ -92,15 +92,16 @@ export function Agent3D({expression}: Agent3DProps) {
         const model = gltf.scene;
 
         // Center model & guarantee visor faces +Z camera
+        model.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(model);
         const center = box.getCenter(new THREE.Vector3());
         model.position.sub(center);
+        model.updateMatrixWorld(true);
 
         const visorObj = model.getObjectByName('visor');
         if (visorObj) {
-          const visorWorld = new THREE.Vector3();
-          visorObj.getWorldPosition(visorWorld);
-          if (visorWorld.z < 0) {
+          const visorCenter = new THREE.Box3().setFromObject(visorObj).getCenter(new THREE.Vector3());
+          if (visorCenter.z < 0) {
             model.rotation.y = Math.PI;
           }
         }
@@ -254,7 +255,7 @@ export function Agent3D({expression}: Agent3DProps) {
 
   return (
     <div className="relative mx-auto flex w-full max-w-[340px] flex-col items-center">
-      <div className="relative flex h-[300px] w-full items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-50/70">
+      <div className="relative flex h-[320px] w-full items-center justify-center">
         {webglFailed ? (
           <div className="flex flex-col items-center gap-3 text-center">
             <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-zinc-950 text-white shadow-lg">

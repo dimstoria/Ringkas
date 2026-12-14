@@ -130,7 +130,7 @@ function App() {
         {/* HERO SECTION — Typographic Poster + 3D Floating QR & Ribbon-R */}
         <section id="shorten" className="relative scroll-mt-20 pt-12 pb-12 sm:pt-16 sm:pb-16">
           <div className="mx-auto max-w-5xl px-5 sm:px-8">
-            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.25fr_0.75fr] lg:gap-10">
+            <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1.25fr_0.75fr] lg:gap-10">
               {/* Left Column: Oversized Typographic Poster + Editorial Underline Form */}
               <div className="min-w-0 text-left">
                 <p
@@ -169,7 +169,7 @@ function App() {
               </div>
 
               {/* Right Column: Interactive 3D R-Bot Agent */}
-              <div className="rks-hero-stagger hidden lg:block" style={motionDelay(180)}>
+              <div className="rks-hero-stagger hidden lg:sticky lg:top-24 lg:block" style={motionDelay(180)}>
                 <Agent3D expression={agentExpression} />
               </div>
             </div>
