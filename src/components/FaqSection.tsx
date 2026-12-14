@@ -11,7 +11,7 @@ const FAQ_ITEMS = [
   {
     question: 'Apakah link yang sudah dibuat bisa kedaluwarsa?',
     answer:
-      'Tidak ada masa kedaluwarsa otomatis. Selama layanan Ringkas berjalan, setiap link tersimpan di basis data dan tetap mengarahkan pengunjung ke alamat tujuan aslinya.',
+      'Secara default tidak ada masa kedaluwarsa. Namun Anda bisa memilih batas waktu aktif (1 jam, 24 jam, 7 hari, atau 30 hari) saat membuat tautan.',
   },
   {
     question: 'Apa aturan membuat nama alias sendiri?',
@@ -38,22 +38,22 @@ export function FaqSection() {
   }
 
   return (
-    <section id="faq" className="scroll-mt-20 border-t border-zinc-200 py-16 sm:py-24">
+    <section id="faq" className="scroll-mt-20 border-t border-white/10 py-16 sm:py-24">
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.38fr_0.62fr] lg:gap-12">
           <div data-rks-reveal>
             <EyebrowPill label="Info & Privasi" className="mb-4 justify-start" />
-            <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-zinc-950 sm:text-4xl sm:leading-[1.15]">
+            <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-white sm:text-4xl sm:leading-[1.15]">
               Pertanyaan Umum
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-zinc-600">
+            <p className="mt-3 text-base leading-relaxed text-zinc-400">
               Jawaban jujur seputar cara kerja, aturan alias, dan penyimpanan data di Ringkas.
             </p>
           </div>
 
           <div
             data-rks-reveal
-            className="divide-y divide-zinc-200 overflow-hidden rounded-[18px] border border-zinc-200 bg-white"
+            className="divide-y divide-white/10 overflow-hidden rounded-[18px] border border-white/10 bg-[#0c0c12]"
           >
             {FAQ_ITEMS.map((item, index) => {
               const isOpen = openIndex === index;
@@ -72,12 +72,12 @@ export function FaqSection() {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => toggleItem(index)}
-                      className="flex min-h-12 w-full cursor-pointer items-start justify-between gap-4 py-5 text-left text-base font-medium text-zinc-950 transition-colors hover:text-zinc-600"
+                      className="flex min-h-12 w-full cursor-pointer items-start justify-between gap-4 py-5 text-left text-base font-medium text-white transition-colors hover:text-indigo-300"
                     >
                       <span>{item.question}</span>
                       <Plus
                         aria-hidden="true"
-                        className="rks-faq-icon mt-1 h-4 w-4 shrink-0 text-zinc-600"
+                        className="rks-faq-icon mt-1 h-4 w-4 shrink-0 text-zinc-400"
                       />
                     </button>
                   </h3>
@@ -89,7 +89,7 @@ export function FaqSection() {
                     className={`rks-collapse ${isOpen ? 'is-open' : ''}`}
                   >
                     <div className="rks-collapse-inner">
-                      <div className="pb-5 pr-8 text-sm leading-relaxed text-zinc-600 sm:text-base">
+                      <div className="pb-5 pr-8 text-sm leading-relaxed text-zinc-400 sm:text-base">
                         {item.answer}
                       </div>
                     </div>
