@@ -127,10 +127,10 @@ function App() {
       <Header onOpenStats={() => setStatsOpen(true)} />
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        {/* HERO SECTION — Typographic Poster + 3D Floating QR & Ribbon-R */}
-        <section id="shorten" className="relative scroll-mt-20 pt-12 pb-12 sm:pt-16 sm:pb-16">
-          <div className="mx-auto max-w-5xl px-5 sm:px-8">
-            <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1.25fr_0.75fr] lg:gap-10">
+        {/* HERO SECTION — Typographic Poster + Large Chibi 3D R-Bot */}
+        <section id="shorten" className="relative scroll-mt-20 pt-10 pb-12 sm:pt-14 sm:pb-16">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
               {/* Left Column: Oversized Typographic Poster + Editorial Underline Form */}
               <div className="min-w-0 text-left">
                 <p
@@ -168,8 +168,11 @@ function App() {
                 </div>
               </div>
 
-              {/* Right Column: Interactive 3D R-Bot Agent */}
-              <div className="rks-hero-stagger hidden lg:sticky lg:top-24 lg:block" style={motionDelay(180)}>
+              {/* Right Column: Interactive Chibi 3D R-Bot Agent */}
+              <div
+                className="rks-hero-stagger hidden lg:sticky lg:top-20 lg:flex lg:items-center lg:justify-center"
+                style={motionDelay(180)}
+              >
                 <Agent3D expression={agentExpression} />
               </div>
             </div>
