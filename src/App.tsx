@@ -17,7 +17,7 @@ import {
 } from './lib/history.js';
 import {formatDisplayShortUrl, getCurrentOrigin} from './lib/links.js';
 
-const SplineHeroStage = lazy(() => import('./components/SplineHeroStage.js'));
+const HeroScene3D = lazy(() => import('./components/HeroScene3D.js'));
 
 function App() {
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
@@ -141,7 +141,7 @@ function App() {
         >
           <div className="absolute inset-x-0 top-0 z-0 h-[calc(100dvh-4rem)] min-h-[640px] w-full bg-[#040407]">
             <Suspense fallback={null}>
-              <SplineHeroStage />
+              <HeroScene3D />
             </Suspense>
             <div
               aria-hidden="true"
