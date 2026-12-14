@@ -63,7 +63,7 @@
     rgba(49, 46, 129, 0.28) 54%,
     rgba(4, 4, 7, 0) 78%
   );
-  transition: opacity 700ms ease;
+  transition: opacity 1200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .rks-hero-stagger {

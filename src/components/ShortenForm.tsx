@@ -62,7 +62,7 @@ interface ShortenFormProps {
   prefillAlias?: PrefillAliasRequest | null;
   onReturnToOrbit?: () => void;
   onActivityChange?: (activity: StageActivity) => void;
-  autoFocusUrl?: boolean;
+  isVisible?: boolean;
   onNotify?: (message: string) => void;
 }
 
@@ -95,7 +95,7 @@ export function ShortenForm({
   prefillAlias,
   onReturnToOrbit,
   onActivityChange,
-  autoFocusUrl = false,
+  isVisible = true,
   onNotify,
 }: ShortenFormProps) {
   const [url, setUrl] = useState('');
@@ -130,25 +130,29 @@ export function ShortenForm({
   const submittingRef = useRef(false);
 
   useEffect(() => {
-    if (!autoFocusUrl) return;
+    if (!isVisible) return;
     const timer = window.setTimeout(() => {
       urlInputRef.current?.focus();
-    }, 280);
+    }, 450);
     return () => window.clearTimeout(timer);
-  }, [autoFocusUrl]);
+  }, [isVisible]);
 
   useEffect(() => {
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion || result || customCode.trim()) return;
+    if (!isVisible || reducedMotion || result || customCode.trim()) return;
 
-    const intervalMs = loading ? 65 : 150;
+    const intervalMs = loading ? 85 : 420;
     const id = window.setInterval(() => {
-      setTickerDigits(randomSevenDigits());
+      setTickerDigits((prev) => {
+        if (loading) return randomSevenDigits();
+        const next = (Number(prev) + 137) % 8999999;
+        return String(1000000 + next);
+      });
     }, intervalMs);
     return () => window.clearInterval(id);
-  }, [loading, result, customCode]);
+  }, [isVisible, loading, result, customCode]);
 
   useEffect(() => {
     if (!prefillAlias) return;

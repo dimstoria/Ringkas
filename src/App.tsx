@@ -160,48 +160,66 @@ function App() {
             </Suspense>
           </div>
 
-          {/* Foreground Interactive UI Overlay */}
-          <div className="pointer-events-none relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center px-5 sm:px-8">
-            {heroMode === 'orbit' ? (
-              <div className="flex flex-col items-center text-center">
+          {/* Foreground Interactive UI Overlay — Smooth Page-Glide Layers */}
+          <div className="pointer-events-none relative z-10 mx-auto grid w-full max-w-5xl grid-cols-1 items-center px-5 sm:px-8">
+            {/* Orbit Layer */}
+            <div
+              aria-hidden={heroMode !== 'orbit'}
+              inert={heroMode !== 'orbit'}
+              className={`col-start-1 row-start-1 flex flex-col items-center text-center transition-all duration-[950ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                heroMode === 'orbit'
+                  ? 'translate-y-0 opacity-100 pointer-events-auto'
+                  : '-translate-y-12 opacity-0 pointer-events-none'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setHeroMode('sphere')}
+                className="mb-28 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-xs font-medium text-white shadow-[0_0_24px_rgba(99,102,241,0.3)] backdrop-blur-md transition hover:border-indigo-400 hover:bg-indigo-600"
+              >
+                <span>Klik Saya</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
+
+              <div className="mt-24 flex flex-col items-center gap-3">
+                <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-white sm:text-5xl">
+                  Tautan panjang.{' '}
+                  <span className="text-indigo-300">Jadi ringkas.</span>
+                </h1>
+                <p className="max-w-md text-sm leading-relaxed text-zinc-400 sm:text-base">
+                  Pemendek tautan rks.biz.id &amp; pembuat QR siap cetak tanpa daftar akun.
+                </p>
                 <button
                   type="button"
                   onClick={() => setHeroMode('sphere')}
-                  className="pointer-events-auto mb-28 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-xs font-medium text-white shadow-[0_0_24px_rgba(99,102,241,0.3)] backdrop-blur-md transition hover:border-indigo-400 hover:bg-indigo-600"
+                  className="btn-white-pill mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 px-6 text-sm"
                 >
-                  <span>Klik Saya</span>
+                  <span>Mulai Ringkas</span>
                   <span aria-hidden="true">&rarr;</span>
                 </button>
-
-                <div className="pointer-events-auto mt-24 flex flex-col items-center gap-3">
-                  <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-white sm:text-5xl">
-                    Tautan panjang.{' '}
-                    <span className="text-indigo-300">Jadi ringkas.</span>
-                  </h1>
-                  <p className="max-w-md text-sm leading-relaxed text-zinc-400 sm:text-base">
-                    Pemendek tautan rks.biz.id &amp; pembuat QR siap cetak tanpa daftar akun.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setHeroMode('sphere')}
-                    className="btn-white-pill mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 px-6 text-sm"
-                  >
-                    <span>Mulai Ringkas</span>
-                    <span aria-hidden="true">&rarr;</span>
-                  </button>
-                </div>
               </div>
-            ) : (
+            </div>
+
+            {/* Sphere (ShortenForm) Layer */}
+            <div
+              aria-hidden={heroMode !== 'sphere'}
+              inert={heroMode !== 'sphere'}
+              className={`col-start-1 row-start-1 transition-all duration-[950ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                heroMode === 'sphere'
+                  ? 'translate-y-0 opacity-100 delay-150 pointer-events-auto'
+                  : 'translate-y-16 opacity-0 pointer-events-none'
+              }`}
+            >
               <ShortenForm
                 onLinkCreated={handleLinkCreated}
                 onClicksUpdated={handleClicksUpdated}
                 prefillAlias={prefillAlias}
                 onReturnToOrbit={() => setHeroMode('orbit')}
                 onActivityChange={setStageActivity}
-                autoFocusUrl
+                isVisible={heroMode === 'sphere'}
                 onNotify={showToast}
               />
-            )}
+            </div>
           </div>
         </section>
 
