@@ -60,6 +60,7 @@ interface ShortenFormProps {
   onLinkCreated: (item: HistoryItem) => void;
   onClicksUpdated?: (code: string, clicks: number) => void;
   prefillAlias?: PrefillAliasRequest | null;
+  onAliasChange?: (alias: string) => void;
   onNotify?: (message: string) => void;
 }
 
@@ -86,6 +87,7 @@ export function ShortenForm({
   onLinkCreated,
   onClicksUpdated,
   prefillAlias,
+  onAliasChange,
   onNotify,
 }: ShortenFormProps) {
   const [url, setUrl] = useState('');
@@ -122,11 +124,12 @@ export function ShortenForm({
     if (!prefillAlias) return;
     setActivePanel('alias');
     setCustomCode(prefillAlias.value);
+    onAliasChange?.(prefillAlias.value);
     setError(null);
     window.setTimeout(() => {
       urlInputRef.current?.focus();
     }, 260);
-  }, [prefillAlias]);
+  }, [prefillAlias, onAliasChange]);
 
   useEffect(() => {
     saveQrPreferences(qrPrefs);
@@ -401,86 +404,90 @@ export function ShortenForm({
     EXPIRY_OPTIONS.find((item) => item.value === expiresIn)?.label ?? 'Permanen';
 
   return (
-    <div className="mx-auto mt-8 w-full max-w-xl text-left">
+    <div className="mt-8 w-full text-left">
       <p className="sr-only" role="status" aria-live="polite">
         {statusMessage}
       </p>
 
       <form onSubmit={handleSubmit} noValidate aria-busy={loading}>
-        <div className="rks-pill-wrap flex items-center gap-2 p-1.5 pl-4">
-          <div
-            className={`flex shrink-0 items-center justify-center transition-colors ${
-              detectedDomain ? 'text-emerald-800' : 'text-zinc-500'
-            }`}
-          >
-            <Link2 className="h-4 w-4" aria-hidden="true" />
+        <div className="rks-editorial-input-wrap flex flex-col gap-3 pb-3 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <div
+              className={`flex shrink-0 items-center justify-center transition-colors ${
+                detectedDomain ? 'text-emerald-800' : 'text-zinc-500'
+              }`}
+            >
+              <Link2 className="h-5 w-5" aria-hidden="true" />
+            </div>
+
+            {detectedDomain ? (
+              <span
+                aria-hidden="true"
+                className="hidden max-w-[140px] shrink-0 items-center gap-1.5 truncate rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 sm:inline-flex"
+              >
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-700" />
+                <span className="truncate">{detectedDomain}</span>
+              </span>
+            ) : null}
+
+            <label htmlFor="url-input" className="sr-only">
+              Alamat URL panjang
+            </label>
+            <input
+              ref={urlInputRef}
+              id="url-input"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              required
+              aria-required="true"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'shorten-error' : undefined}
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder="Tempel tautan panjang di sini..."
+              className="min-h-12 min-w-0 flex-1 bg-transparent px-1 text-base font-medium text-zinc-950 placeholder:text-zinc-400 focus:outline-none sm:text-lg"
+            />
           </div>
 
-          {detectedDomain ? (
-            <span
-              aria-hidden="true"
-              className="hidden max-w-[140px] shrink-0 items-center gap-1.5 truncate rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 sm:inline-flex"
-            >
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-700" />
-              <span className="truncate">{detectedDomain}</span>
-            </span>
-          ) : null}
+          <div className="flex shrink-0 items-center gap-2">
+            {!url.trim() ? (
+              <button
+                type="button"
+                onClick={() => void handlePasteFromClipboard()}
+                aria-label="Tempel tautan dari papan klip"
+                className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-950"
+              >
+                <Clipboard className="h-4 w-4" aria-hidden="true" />
+                <span>Tempel</span>
+              </button>
+            ) : null}
 
-          <label htmlFor="url-input" className="sr-only">
-            Alamat URL panjang
-          </label>
-          <input
-            ref={urlInputRef}
-            id="url-input"
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            required
-            aria-required="true"
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'shorten-error' : undefined}
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="Tempel tautan panjang di sini..."
-            className="min-h-11 min-w-0 flex-1 bg-transparent px-1 text-base text-zinc-950 placeholder:text-zinc-500 focus:outline-none"
-          />
-
-          {!url.trim() ? (
             <button
-              type="button"
-              onClick={() => void handlePasteFromClipboard()}
-              aria-label="Tempel tautan dari papan klip"
-              className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-3 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-950"
+              type="submit"
+              disabled={loading}
+              className={`rks-shimmer-btn inline-flex min-h-11 min-w-[132px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-zinc-950 px-6 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-75 ${
+                loading ? 'is-loading' : ''
+              }`}
             >
-              <Clipboard className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Tempel</span>
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              <span>{loading ? 'Memproses' : 'Ringkas'}</span>
+              {!loading ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
             </button>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className={`btn-white-pill rks-shimmer-btn inline-flex min-h-11 min-w-[136px] shrink-0 cursor-pointer items-center justify-center gap-1.5 px-5 text-sm disabled:cursor-not-allowed disabled:opacity-75 ${
-              loading ? 'is-loading' : ''
-            }`}
-          >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-            <span>{loading ? 'Memproses' : 'Ringkas'}</span>
-            {!loading ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
-          </button>
+          </div>
         </div>
 
-        {/* 4-Chip Toolbar */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        {/* 4-Chip Editorial Toolbar */}
+        <div className="mt-4 flex flex-wrap items-center justify-start gap-2">
           <button
             type="button"
             aria-expanded={activePanel === 'alias'}
             aria-controls="shorten-options-drawer"
             onClick={() => togglePanel('alias')}
-            className={`rks-glass-chip rks-chip-button inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition ${
               activePanel === 'alias'
                 ? 'border-zinc-950 bg-zinc-950 text-white'
-                : 'text-zinc-800'
+                : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'
             }`}
           >
             <AtSign className="h-4 w-4" aria-hidden="true" />
@@ -499,10 +506,10 @@ export function ShortenForm({
             aria-expanded={activePanel === 'expiry'}
             aria-controls="shorten-options-drawer"
             onClick={() => togglePanel('expiry')}
-            className={`rks-glass-chip rks-chip-button inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition ${
               activePanel === 'expiry'
                 ? 'border-zinc-950 bg-zinc-950 text-white'
-                : 'text-zinc-800'
+                : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'
             }`}
           >
             <Clock className="h-4 w-4" aria-hidden="true" />
@@ -514,10 +521,10 @@ export function ShortenForm({
             aria-expanded={activePanel === 'password'}
             aria-controls="shorten-options-drawer"
             onClick={() => togglePanel('password')}
-            className={`rks-glass-chip rks-chip-button inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition ${
               activePanel === 'password'
                 ? 'border-zinc-950 bg-zinc-950 text-white'
-                : 'text-zinc-800'
+                : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'
             }`}
           >
             <Lock className="h-4 w-4" aria-hidden="true" />
@@ -536,10 +543,10 @@ export function ShortenForm({
             aria-expanded={activePanel === 'utm'}
             aria-controls="shorten-options-drawer"
             onClick={() => togglePanel('utm')}
-            className={`rks-glass-chip rks-chip-button inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition ${
               activePanel === 'utm'
                 ? 'border-zinc-950 bg-zinc-950 text-white'
-                : 'text-zinc-800'
+                : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -555,7 +562,7 @@ export function ShortenForm({
           inert={!activePanel}
         >
           <div className="rks-collapse-inner">
-            <div className="mx-auto mt-3 w-full max-w-lg">
+            <div className="mt-3 w-full">
               {activePanel === 'alias' ? (
                 <div className="rks-glass-chip rounded-2xl p-3.5">
                   <div className="rks-alias-shell flex items-center overflow-hidden rounded-full border border-zinc-300 bg-white pr-3">
@@ -572,7 +579,10 @@ export function ShortenForm({
                       spellCheck={false}
                       maxLength={32}
                       value={customCode}
-                      onChange={(event) => setCustomCode(event.target.value)}
+                      onChange={(event) => {
+                        setCustomCode(event.target.value);
+                        onAliasChange?.(event.target.value);
+                      }}
                       placeholder="promo-kamu"
                       aria-invalid={Boolean(aliasValue && !aliasIsValid)}
                       aria-describedby={error ? 'alias-helper shorten-error' : 'alias-helper'}

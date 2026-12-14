@@ -1,8 +1,8 @@
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
-import {EyebrowPill} from './components/EyebrowPill.js';
 import {FaqSection} from './components/FaqSection.js';
 import {Footer} from './components/Footer.js';
 import {Header} from './components/Header.js';
+import {Hero3DShowcase} from './components/Hero3DShowcase.js';
 import {HowItWorks} from './components/HowItWorks.js';
 import {LinkHistory} from './components/LinkHistory.js';
 import {ShortenForm, type PrefillAliasRequest} from './components/ShortenForm.js';
@@ -18,24 +18,14 @@ import {
 } from './lib/history.js';
 import {formatDisplayShortUrl, getCurrentOrigin} from './lib/links.js';
 
-const HIGHLIGHTS = [
-  {value: '5 karakter', label: 'kode acak instan'},
-  {value: 'PNG & SVG', label: 'unduh QR siap cetak'},
-  {value: 'UTM & Sandi', label: 'opsi tautan lanjutan'},
-  {value: 'Rp0', label: 'gratis tanpa login'},
-] as const;
-
 function motionDelay(delayMs: number): CSSProperties {
   return {'--stagger-delay': `${delayMs}ms`} as CSSProperties;
-}
-
-function revealDelay(delayMs: number): CSSProperties {
-  return {'--reveal-delay': `${delayMs}ms`} as CSSProperties;
 }
 
 function App() {
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
   const [prefillAlias, setPrefillAlias] = useState<PrefillAliasRequest | null>(null);
+  const [liveAlias, setLiveAlias] = useState('');
   const [statsOpen, setStatsOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -137,66 +127,67 @@ function App() {
       <Header onOpenStats={() => setStatsOpen(true)} />
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        {/* HERO SECTION */}
-        <section id="shorten" className="rks-hero-surface relative scroll-mt-20 pt-14 pb-8 sm:pt-20">
-          <div className="mx-auto max-w-5xl px-5 text-center sm:px-8">
-            <div className="mx-auto max-w-2xl">
-              <div className="rks-hero-stagger" style={motionDelay(0)}>
-                <EyebrowPill label="rks.biz.id · Pemendek Tautan & QR" className="mb-6" />
+        {/* HERO SECTION — Typographic Poster + 3D Floating QR & Ribbon-R */}
+        <section id="shorten" className="relative scroll-mt-20 pt-12 pb-12 sm:pt-16 sm:pb-16">
+          <div className="mx-auto max-w-5xl px-5 sm:px-8">
+            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.25fr_0.75fr] lg:gap-10">
+              {/* Left Column: Oversized Typographic Poster + Editorial Underline Form */}
+              <div className="min-w-0 text-left">
+                <p
+                  className="rks-hero-stagger font-mono text-xs font-semibold tracking-[0.16em] text-zinc-500 uppercase"
+                  style={motionDelay(0)}
+                >
+                  rks.biz.id &mdash; Pemendek Tautan &amp; QR
+                </p>
+
+                <h1
+                  className="rks-hero-stagger mt-4 font-display text-5xl font-extrabold tracking-[-0.04em] text-zinc-950 sm:text-6xl sm:leading-[1.02] lg:text-[4.25rem]"
+                  style={motionDelay(70)}
+                >
+                  Tautan panjang.
+                  <br />
+                  <span className="text-zinc-500">Jadi ringkas.</span>
+                </h1>
+
+                <p
+                  className="rks-hero-stagger mt-5 max-w-lg text-base leading-relaxed text-zinc-600"
+                  style={motionDelay(140)}
+                >
+                  Ubah alamat web panjang menjadi tautan pendek rks.biz.id lengkap dengan QR siap
+                  cetak, masa berlaku, kata sandi, dan UTM. Gratis tanpa daftar akun.
+                </p>
+
+                <div className="rks-hero-stagger" style={motionDelay(210)}>
+                  <ShortenForm
+                    onLinkCreated={handleLinkCreated}
+                    onClicksUpdated={handleClicksUpdated}
+                    prefillAlias={prefillAlias}
+                    onAliasChange={setLiveAlias}
+                    onNotify={showToast}
+                  />
+                </div>
               </div>
 
-              <h1
-                className="rks-hero-stagger font-display text-4xl font-extrabold tracking-[-0.035em] text-zinc-950 sm:text-5xl sm:leading-[1.08] lg:text-6xl"
-                style={motionDelay(70)}
-              >
-                Tautan panjang.
-                <br />
-                <span className="text-zinc-950">Jadi </span>
-                <span className="text-zinc-600">ringkas.</span>
-              </h1>
-
-              <p
-                className="rks-hero-stagger mx-auto mt-5 max-w-xl text-base leading-relaxed text-zinc-600"
-                style={motionDelay(140)}
-              >
-                Tempel alamat web apa saja untuk membuat link rks.biz.id beserta kode QR siap unduh,
-                gratis dan tanpa perlu daftar akun.
-              </p>
+              {/* Right Column: Interactive 3D Floating QR & Ribbon-R */}
+              <div className="rks-hero-stagger hidden lg:block" style={motionDelay(180)}>
+                <Hero3DShowcase aliasPreview={liveAlias} />
+              </div>
             </div>
 
-            <div className="rks-hero-stagger" style={motionDelay(210)}>
-              <ShortenForm
-                onLinkCreated={handleLinkCreated}
-                onClicksUpdated={handleClicksUpdated}
-                prefillAlias={prefillAlias}
-                onNotify={showToast}
-              />
-            </div>
-
-            {/* Micro Metadata Strip */}
+            {/* Clean Editorial Hairline Sub-bar */}
             <div
-              className="rks-hero-stagger mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-medium tracking-[0.16em] text-zinc-600 uppercase"
+              className="rks-hero-stagger mt-14 border-t border-zinc-200 pt-4"
               style={motionDelay(280)}
             >
-              <span>Link Pendek</span>
-              <span aria-hidden="true" className="text-zinc-400">
-                &bull;
-              </span>
-              <span>Kode QR</span>
-              <span aria-hidden="true" className="text-zinc-400">
-                &bull;
-              </span>
-              <span>Tanpa Login</span>
-            </div>
-
-            {/* Bottom Hero Sub-bar aligned to the exact same max-w-5xl grid */}
-            <div
-              className="rks-hero-stagger mt-10 border-t border-zinc-200 pt-3"
-              style={motionDelay(340)}
-            >
-              <div className="flex flex-col items-center justify-between gap-2 text-sm text-zinc-600 sm:flex-row">
-                <span>Dari tautan panjang jadi alamat singkat yang siap dibagikan.</span>
-                <div className="flex items-center gap-1">
+              <div className="flex flex-col items-start justify-between gap-3 text-sm text-zinc-600 sm:flex-row sm:items-center">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs tracking-wider text-zinc-500 uppercase">
+                  <span>Kode Acak 5 Karakter</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>QR PNG &amp; SVG</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>Rp0 Tanpa Login</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1">
                   <a
                     href="#cara-kerja"
                     className="inline-flex min-h-11 items-center rounded-lg px-2.5 transition hover:text-zinc-950"
@@ -218,7 +209,7 @@ function App() {
                   <button
                     type="button"
                     onClick={() => setStatsOpen(true)}
-                    className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 font-medium text-zinc-800 transition hover:text-zinc-950"
+                    className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 font-medium text-zinc-900 transition hover:text-zinc-600"
                   >
                     Cek Statistik
                   </button>
@@ -226,25 +217,6 @@ function App() {
               </div>
             </div>
           </div>
-        </section>
-
-        {/* METRICS BAR — 2x2 through tablet portrait, 4-col on lg+ */}
-        <section
-          aria-label="Ringkasan fitur"
-          data-rks-reveal
-          style={revealDelay(60)}
-          className="mx-auto max-w-5xl px-5 py-14 sm:px-8 sm:py-16"
-        >
-          <dl className="grid grid-cols-2 gap-6 border-y border-zinc-200 py-8 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-zinc-200">
-            {HIGHLIGHTS.map((item) => (
-              <div key={item.value} className="px-2 text-left lg:px-6 lg:first:pl-0">
-                <dt className="font-display whitespace-nowrap text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
-                  {item.value}
-                </dt>
-                <dd className="mt-1.5 text-sm leading-snug text-zinc-600">{item.label}</dd>
-              </div>
-            ))}
-          </dl>
         </section>
 
         <LinkHistory
