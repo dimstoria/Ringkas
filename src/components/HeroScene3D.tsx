@@ -113,42 +113,46 @@ function createSceneMaterials(root: THREE.Object3D): THREE.Material[] {
   const created: THREE.Material[] = [];
 
   const ballMat = new THREE.MeshPhysicalMaterial({
-    color: 0xf0f4ff,
-    roughness: 0.26,
-    metalness: 0.04,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.22,
-    emissive: 0xdbe4ff,
-    emissiveIntensity: 0.16,
+    color: 0xe8ecf5,
+    roughness: 0.34,
+    metalness: 0.02,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.28,
+    emissive: 0x000000,
+    emissiveIntensity: 0,
   });
 
   const eyeMat = new THREE.MeshStandardMaterial({
-    color: 0x07080d,
-    roughness: 0.14,
-    metalness: 0.12,
+    color: 0x05060a,
+    roughness: 0.12,
+    metalness: 0.06,
+    side: THREE.DoubleSide,
   });
 
   const badgeTextMat = new THREE.MeshStandardMaterial({
-    color: 0xf8fafc,
-    emissive: 0xe2e8ff,
-    emissiveIntensity: 0.65,
-    roughness: 0.3,
+    color: 0xf1f5f9,
+    emissive: 0xcbd5e1,
+    emissiveIntensity: 0.18,
+    roughness: 0.35,
+    side: THREE.DoubleSide,
   });
 
   const badgeBgMat = new THREE.MeshStandardMaterial({
-    color: 0x12131d,
-    roughness: 0.45,
-    metalness: 0.1,
+    color: 0x10111a,
+    roughness: 0.5,
+    metalness: 0.08,
     transparent: true,
-    opacity: 0.82,
+    opacity: 0.85,
+    side: THREE.DoubleSide,
   });
 
   const badgeBorderMat = new THREE.MeshStandardMaterial({
     color: 0x6366f1,
-    emissive: 0x818cf8,
-    emissiveIntensity: 0.55,
+    emissive: 0x6366f1,
+    emissiveIntensity: 0.22,
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.35,
+    side: THREE.DoubleSide,
   });
 
   const uiDiscMat = new THREE.MeshBasicMaterial({
@@ -161,16 +165,16 @@ function createSceneMaterials(root: THREE.Object3D): THREE.Material[] {
   const cobaltOrbMat = new THREE.MeshStandardMaterial({
     color: 0x60a5fa,
     emissive: 0x4f7cff,
-    emissiveIntensity: 2.3,
-    roughness: 0.15,
+    emissiveIntensity: 1.45,
+    roughness: 0.18,
     metalness: 0.1,
   });
 
   const iceOrbMat = new THREE.MeshStandardMaterial({
-    color: 0xf1f5ff,
-    emissive: 0xdbeafe,
-    emissiveIntensity: 1.55,
-    roughness: 0.15,
+    color: 0xe8efff,
+    emissive: 0xc7d7ff,
+    emissiveIntensity: 1.15,
+    roughness: 0.18,
     metalness: 0.1,
   });
 
@@ -195,16 +199,16 @@ function createSceneMaterials(root: THREE.Object3D): THREE.Material[] {
     const names = getAncestorNames(obj);
     const meshName = obj.name;
 
-    if (meshName === 'ball' || names.includes('ball')) {
-      obj.material = ballMat;
-      return;
-    }
-
     if (
       meshName === 'Rectangle' &&
       names.some((n) => n === 'eyes' || n.includes('眼睛'))
     ) {
       obj.material = eyeMat;
+      return;
+    }
+
+    if (meshName === 'ball') {
+      obj.material = ballMat;
       return;
     }
 
@@ -244,11 +248,11 @@ function createSceneMaterials(root: THREE.Object3D): THREE.Material[] {
         mat = new THREE.MeshStandardMaterial({
           color,
           emissive: 0x94a3ff,
-          emissiveIntensity: 0.35 * (1 - t * 0.75),
+          emissiveIntensity: 0.12 * (1 - t * 0.75),
           roughness: 0.35,
           metalness: 0.25,
           transparent: true,
-          opacity: Math.max(0.07, 0.46 * Math.pow(1 - t, 1.35)),
+          opacity: Math.max(0.06, 0.38 * Math.pow(1 - t, 1.35)),
           depthWrite: false,
         });
         ringMaterials.set(idx, mat);
@@ -328,7 +332,7 @@ export default function HeroScene3D() {
     renderer.setClearColor(0x040407, 1);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 0.96;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x040407);
@@ -346,20 +350,20 @@ export default function HeroScene3D() {
 
     const composer = new EffectComposer(renderer);
     const renderPass = new RenderPass(scene, camera);
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.48, 0.65, 0.68);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.16, 0.3, 0.92);
     const outputPass = new OutputPass();
     composer.addPass(renderPass);
     composer.addPass(bloomPass);
     composer.addPass(outputPass);
 
     // Obsidian studio lighting
-    const ambientLight = new THREE.AmbientLight(0x8899cc, 0.55);
-    const hemiLight = new THREE.HemisphereLight(0xeef4ff, 0x0b0d1f, 1.05);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    const ambientLight = new THREE.AmbientLight(0x8899cc, 0.38);
+    const hemiLight = new THREE.HemisphereLight(0xeef4ff, 0x0b0d1f, 0.78);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.65);
     keyLight.position.set(2.4, 4.8, 5.2);
-    const indigoRim = new THREE.PointLight(0x6366f1, 3.5, 14);
+    const indigoRim = new THREE.PointLight(0x6366f1, 1.8, 14);
     indigoRim.position.set(-3.2, -1.6, 3.0);
-    const cobaltRim = new THREE.PointLight(0x60a5fa, 2.8, 14);
+    const cobaltRim = new THREE.PointLight(0x60a5fa, 1.4, 14);
     cobaltRim.position.set(3.4, -1.2, 2.6);
     scene.add(ambientLight, hemiLight, keyLight, indigoRim, cobaltRim);
 
@@ -459,9 +463,9 @@ export default function HeroScene3D() {
           // Base idle breathing + LookAt cursor tracking on GroupBall
           if (groupBall && groupBallBase) {
             groupBall.rotation.y =
-              groupBallBase.rot.y - pointer.smoothX * 0.48 * motionScale;
+              groupBallBase.rot.y + pointer.smoothX * 0.45 * motionScale;
             groupBall.rotation.x =
-              groupBallBase.rot.x + pointer.smoothY * 0.28 * motionScale;
+              groupBallBase.rot.x - pointer.smoothY * 0.25 * motionScale;
           }
 
           let robotPosYOffset = Math.sin(elapsed * 1.4) * 3.2 * motionScale;
@@ -538,21 +542,14 @@ export default function HeroScene3D() {
               biaoqianBase.pos.y + Math.sin(elapsed * 1.4 + 0.6) * 2.6 * motionScale;
           }
 
-          // Continuous 3D wave ripple + orbital particle drift + click shockwave across cc1..cc18
-          const rippleAge = (now - exprState.rippleStartMs) / 1000;
+          // Continuous 3D wave ripple + orbital particle drift across cc1..cc18
           for (const ring of rings) {
             const wave =
               Math.sin(elapsed * 1.85 - ring.index * 0.42) *
               (4.5 + ring.index * 0.45) *
               motionScale;
 
-            let shockwave = 0;
-            if (rippleAge >= 0 && rippleAge < 1.35) {
-              const dist = rippleAge * 18 - ring.index;
-              shockwave = Math.exp(-dist * dist * 0.22) * 14 * (1 - rippleAge / 1.35);
-            }
-
-            ring.group.position.y = ring.baseY + wave + shockwave;
+            ring.group.position.y = ring.baseY + wave;
             ring.group.rotation.y =
               ring.baseRotY + elapsed * ring.speed * ring.dir * motionScale;
           }
