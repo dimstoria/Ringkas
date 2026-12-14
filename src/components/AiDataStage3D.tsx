@@ -1,5 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import * as THREE from 'three';
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export type StageMode = 'orbit' | 'sphere';
 export type StageActivity = 'idle' | 'typing' | 'loading' | 'success' | 'error';
@@ -27,10 +29,13 @@ const WAVE_RING_VERTEX_SHADER = `
   void main() {
     vec2 xy = position.xy * uRingScale;
     float r = length(xy);
-    float wave = sin(r * 3.8 - uTime * 1.9) * 0.16 * smoothstep(0.5, 1.4, r) * (1.0 - smoothstep(3.2, 4.4, r));
-    float pointerWave = sin(length(xy - uPointer * 2.2) * 4.5 - uTime * 2.6) * 0.08;
-    float disp = (wave + pointerWave) * uWaveAmp;
+    float env = smoothstep(0.55, 1.2, r) * (1.0 - smoothstep(2.6, 3.8, r));
+    float liquidWave = sin(r * 3.2 - uTime * 2.1) * 0.14 * env;
 
+    float d = length(xy - uPointer * 1.9);
+    float cursorWave = exp(-d * 0.9) * sin(d * 3.5 - uTime * 2.4) * 0.08 * env;
+
+    float disp = (liquidWave + cursorWave) * uWaveAmp;
     vWave = disp;
     vRingT = aRingT;
 
@@ -45,14 +50,17 @@ const WAVE_RING_FRAGMENT_SHADER = `
   varying float vRingT;
 
   void main() {
-    float crest = smoothstep(-0.14, 0.16, vWave);
+    float crest = smoothstep(-0.12, 0.14, vWave);
     vec3 innerCol = vec3(1.0, 1.0, 1.0);
-    vec3 outerCol = vec3(0.42, 0.46, 0.98);
-    vec3 col = mix(innerCol, outerCol, vRingT * 0.85);
-    col = mix(col, vec3(1.0), crest * 0.35);
+    vec3 midCol = vec3(0.58, 0.64, 0.99);
+    vec3 outerCol = vec3(0.32, 0.36, 0.88);
 
-    float radialFade = 1.0 - vRingT * 0.72;
-    float alpha = uOpacity * radialFade * (0.28 + 0.42 * crest);
+    vec3 col = mix(innerCol, midCol, smoothstep(0.0, 0.45, vRingT));
+    col = mix(col, outerCol, smoothstep(0.45, 1.0, vRingT));
+    col = mix(col, vec3(1.0), crest * 0.28);
+
+    float radialFade = pow(max(0.0, 1.0 - vRingT * 0.85), 1.6);
+    float alpha = uOpacity * radialFade * (0.34 + 0.36 * crest);
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -67,20 +75,24 @@ const BOKEH_VERTEX_SHADER = `
   uniform vec2 uPointer;
   varying float vAlpha;
   varying vec3 vColor;
+  varying float vSize;
 
   void main() {
     vColor = color;
     vec2 xy = position.xy * uScale;
     float r = length(xy);
-    float wave = sin(r * 3.8 - uTime * 1.9) * 0.16 * smoothstep(0.5, 1.4, r) * (1.0 - smoothstep(3.2, 4.4, r));
-    float pointerWave = sin(length(xy - uPointer * 2.2) * 4.5 - uTime * 2.6) * 0.08;
-    vec3 pos = vec3(xy, position.z + (wave + pointerWave) * uWaveAmp);
+    float env = smoothstep(0.55, 1.2, r) * (1.0 - smoothstep(2.6, 3.8, r));
+    float liquidWave = sin(r * 3.2 - uTime * 2.1) * 0.14 * env;
+    float d = length(xy - uPointer * 1.9);
+    float cursorWave = exp(-d * 0.9) * sin(d * 3.5 - uTime * 2.4) * 0.08 * env;
 
-    float twinkle = 0.55 + 0.45 * sin(uTime * 1.6 + aPhase);
-    vAlpha = twinkle;
+    vec3 pos = vec3(xy, position.z + (liquidWave + cursorWave) * uWaveAmp);
+
+    vAlpha = 0.52 + 0.48 * sin(uTime * 1.4 + aPhase);
+    vSize = aSize;
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = aSize * uPixelRatio * (10.5 / max(1.0, -mvPosition.z));
+    gl_PointSize = aSize * uPixelRatio * (11.0 / max(1.0, -mvPosition.z));
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
@@ -89,12 +101,15 @@ const BOKEH_FRAGMENT_SHADER = `
   uniform float uOpacity;
   varying float vAlpha;
   varying vec3 vColor;
+  varying float vSize;
 
   void main() {
     float dist = length(gl_PointCoord - vec2(0.5));
     if (dist > 0.5) discard;
-    float glow = smoothstep(0.5, 0.05, dist);
-    gl_FragColor = vec4(vColor, glow * vAlpha * uOpacity);
+    float softness = vSize > 4.0 ? 0.02 : 0.12;
+    float glow = pow(smoothstep(0.5, softness, dist), vSize > 4.0 ? 1.8 : 1.1);
+    float tierAlpha = vSize > 4.0 ? 0.52 : 0.88;
+    gl_FragColor = vec4(vColor, glow * vAlpha * uOpacity * tierAlpha);
   }
 `;
 
@@ -109,10 +124,10 @@ const SPHERE_VERTEX_SHADER = `
     vec3 pos = position;
     vec3 dir = normalize(pos);
 
-    float wave1 = sin(pos.x * 2.4 + uTime * 1.1) * cos(pos.y * 2.2 - uTime * 0.9);
-    float wave2 = sin(pos.z * 2.8 - uTime * 1.4) * 0.55;
-    float pointerInfluence = dot(dir.xy, uPointer) * 0.16;
-    float ripple = (wave1 * 0.10 + wave2 * 0.05 + pointerInfluence * 0.25) * uEnergy;
+    float wave1 = sin(pos.x * 2.0 + uTime * 1.05) * cos(pos.y * 1.9 - uTime * 0.85);
+    float wave2 = sin(pos.z * 2.4 - uTime * 1.25) * 0.5;
+    float pointerInfluence = dot(dir.xy, uPointer) * 0.25;
+    float ripple = (wave1 * 0.038 + wave2 * 0.02 + pointerInfluence * 0.06) * uEnergy;
 
     pos += dir * ripple;
 
@@ -130,7 +145,7 @@ const SPHERE_FRAGMENT_SHADER = `
   varying vec3 vNormalPos;
 
   void main() {
-    float verticalMix = smoothstep(-2.2, 1.9, vElevation);
+    float verticalMix = smoothstep(-2.15, 1.85, vElevation);
     vec3 indigo = vec3(0.40, 0.44, 0.98);
     vec3 periwinkle = vec3(0.66, 0.72, 1.0);
     vec3 pureWhite = vec3(1.0, 1.0, 1.0);
@@ -140,7 +155,7 @@ const SPHERE_FRAGMENT_SHADER = `
 
     float rim = 1.0 - abs(vNormalPos.z);
     float alpha = uOpacity * (0.36 + 0.50 * verticalMix + 0.14 * rim);
-    alpha = clamp(alpha * (0.9 + 0.12 * uEnergy), 0.0, 1.0);
+    alpha = clamp(alpha * (0.9 + 0.1 * uEnergy), 0.0, 1.0);
 
     gl_FragColor = vec4(col, alpha);
   }
@@ -155,40 +170,41 @@ const NODES_VERTEX_SHADER = `
   uniform vec2 uPointer;
   varying float vAlpha;
   varying vec3 vColor;
+  varying float vSize;
 
   void main() {
     vColor = color;
     vec3 pos = position;
     vec3 dir = normalize(pos);
-    float wave1 = sin(pos.x * 2.4 + uTime * 1.1) * cos(pos.y * 2.2 - uTime * 0.9);
-    float wave2 = sin(pos.z * 2.8 - uTime * 1.4) * 0.55;
-    float pointerInfluence = dot(dir.xy, uPointer) * 0.16;
-    pos += dir * (wave1 * 0.10 + wave2 * 0.05 + pointerInfluence * 0.25) * uEnergy;
+    float wave1 = sin(pos.x * 2.0 + uTime * 1.05) * cos(pos.y * 1.9 - uTime * 0.85);
+    float wave2 = sin(pos.z * 2.4 - uTime * 1.25) * 0.5;
+    float pointerInfluence = dot(dir.xy, uPointer) * 0.25;
+    pos += dir * (wave1 * 0.038 + wave2 * 0.02 + pointerInfluence * 0.06) * uEnergy;
 
     vAlpha = 0.55 + 0.45 * sin(uTime * 1.5 + aPhase);
+    vSize = aSize;
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_PointSize = aSize * uPixelRatio * (10.5 / max(1.0, -mvPosition.z));
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
 
-function createSculptedDomeGeometry(): THREE.LatheGeometry {
-  // Cute flat-bottomed dome / bell-capsule silhouette matching the reference spirit
-  const pts: THREE.Vector2[] = [
-    new THREE.Vector2(0.0, -0.34),
-    new THREE.Vector2(0.24, -0.34),
-    new THREE.Vector2(0.37, -0.30),
-    new THREE.Vector2(0.44, -0.20),
-    new THREE.Vector2(0.46, -0.04),
-    new THREE.Vector2(0.43, 0.14),
-    new THREE.Vector2(0.35, 0.28),
-    new THREE.Vector2(0.22, 0.37),
-    new THREE.Vector2(0.08, 0.41),
-    new THREE.Vector2(0.0, 0.42),
-  ];
-  const geo = new THREE.LatheGeometry(pts, 48);
-  geo.computeVertexNormals();
-  return geo;
+function createHaloTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 124);
+    grad.addColorStop(0, 'rgba(199, 210, 254, 0.26)');
+    grad.addColorStop(0.45, 'rgba(99, 102, 241, 0.12)');
+    grad.addColorStop(1, 'rgba(4, 4, 7, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 export default function AiDataStage3D({
@@ -244,38 +260,48 @@ export default function AiDataStage3D({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 50);
-    camera.position.set(0, 0.45, 7.6);
+    camera.position.set(0, 0.42, 7.6);
     camera.lookAt(0, 0, 0);
 
-    // Sculptural 3-point + indigo under-bounce lighting for unmistakable 3D form
-    scene.add(new THREE.AmbientLight(0xdbeafe, 0.18));
+    // Studio Softbox IBL via RoomEnvironment + PMREMGenerator
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmrem.fromScene(roomEnv, 0.04);
+    roomEnv.dispose();
+    scene.environment = envRT.texture;
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
-    keyLight.position.set(2.4, 4.2, 3.6);
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x312e81, 0.85));
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(2.2, 3.8, 4.0);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0x94a3b8, 0.55);
-    fillLight.position.set(-3.2, 0.6, 1.8);
-    scene.add(fillLight);
-
-    const underBounce = new THREE.PointLight(0x6366f1, 2.2, 6.0);
-    underBounce.position.set(0, -1.6, 1.2);
-    scene.add(underBounce);
-
-    const rimLight = new THREE.DirectionalLight(0xe0e7ff, 1.8);
-    rimLight.position.set(0, 3.0, -3.2);
+    const rimLight = new THREE.DirectionalLight(0xc7d2fe, 1.1);
+    rimLight.position.set(-2.0, 2.5, -3.2);
     scene.add(rimLight);
 
     // =========================================================================
-    // 1. ORBIT STATE: 16 3D-Wave Rings + 220 Riding Bokeh + Sculpted 3D Spirit
+    // 1. ORBIT STATE: 14 Liquid Wave Rings + 180 Dreamy Bokeh + Forma Spirit
     // =========================================================================
     const orbitPlane = new THREE.Group();
-    orbitPlane.rotation.x = 1.24;
+    orbitPlane.rotation.x = 1.26;
     orbitPlane.position.y = -0.14;
     scene.add(orbitPlane);
 
-    const ringCount = 16;
-    const ringSegments = 128;
+    const haloTexture = createHaloTexture();
+    const haloGeo = new THREE.PlaneGeometry(3.2, 3.2);
+    const haloMat = new THREE.MeshBasicMaterial({
+      map: haloTexture,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+    haloMesh.position.z = -0.04;
+    orbitPlane.add(haloMesh);
+
+    const ringCount = 14;
+    const ringSegments = 160;
     const ringUniforms = {
       uTime: {value: 0},
       uRingScale: {value: 1},
@@ -288,7 +314,7 @@ export default function AiDataStage3D({
     const ringTs: number[] = [];
     for (let i = 0; i < ringCount; i++) {
       const ringT = i / (ringCount - 1);
-      const radius = 0.85 + ringT * 3.35;
+      const radius = 0.68 + ringT * 2.97;
       for (let s = 0; s < ringSegments; s++) {
         const a0 = (s / ringSegments) * Math.PI * 2;
         const a1 = ((s + 1) / ringSegments) * Math.PI * 2;
@@ -313,30 +339,34 @@ export default function AiDataStage3D({
     const ringSegmentsMesh = new THREE.LineSegments(ringGeo, ringMat);
     orbitPlane.add(ringSegmentsMesh);
 
-    // 220 bokeh particles riding the 3D wave
-    const bokehCount = 220;
+    // 180 Two-tier Bokeh Orbs (crisp inner star-dots + soft-blurred blue/indigo orbs)
+    const bokehCount = 180;
     const bokehPositions = new Float32Array(bokehCount * 3);
     const bokehColors = new Float32Array(bokehCount * 3);
     const bokehSizes = new Float32Array(bokehCount);
     const bokehPhases = new Float32Array(bokehCount);
-    const palette = [
-      new THREE.Color('#ffffff'),
-      new THREE.Color('#93c5fd'),
-      new THREE.Color('#818cf8'),
+    const softPalette = [
+      new THREE.Color('#60a5fa'),
       new THREE.Color('#6366f1'),
+      new THREE.Color('#a5b4fc'),
     ];
+    const crispWhite = new THREE.Color('#ffffff');
 
     for (let i = 0; i < bokehCount; i++) {
-      const r = 0.82 + Math.random() * 3.35;
+      const isLargeOrb = i % 3 === 0;
+      const r = isLargeOrb ? 1.1 + Math.random() * 2.6 : 0.72 + Math.random() * 2.75;
       const angle = Math.random() * Math.PI * 2;
       bokehPositions[i * 3] = Math.cos(angle) * r;
       bokehPositions[i * 3 + 1] = Math.sin(angle) * r;
-      bokehPositions[i * 3 + 2] = (Math.random() - 0.5) * 0.08;
-      const c = palette[i % palette.length];
+      bokehPositions[i * 3 + 2] = isLargeOrb
+        ? (Math.random() - 0.5) * 0.28
+        : (Math.random() - 0.5) * 0.06;
+
+      const c = isLargeOrb ? softPalette[i % softPalette.length] : crispWhite;
       bokehColors[i * 3] = c.r;
       bokehColors[i * 3 + 1] = c.g;
       bokehColors[i * 3 + 2] = c.b;
-      bokehSizes[i] = 1.8 + Math.random() * 4.4;
+      bokehSizes[i] = isLargeOrb ? 5.2 + Math.random() * 5.0 : 1.4 + Math.random() * 1.8;
       bokehPhases[i] = Math.random() * Math.PI * 2;
     }
 
@@ -352,7 +382,7 @@ export default function AiDataStage3D({
       uScale: {value: 1},
       uWaveAmp: {value: 1},
       uPointer: {value: new THREE.Vector2(0, 0)},
-      uOpacity: {value: 0.9},
+      uOpacity: {value: 1},
     };
     const bokehMat = new THREE.ShaderMaterial({
       uniforms: bokehUniforms,
@@ -366,42 +396,72 @@ export default function AiDataStage3D({
     const bokehPoints = new THREE.Points(bokehGeo, bokehMat);
     orbitPlane.add(bokehPoints);
 
-    // Sculpted 3D White Dome Spirit
+    // Load smooth Forma MCP spirit.glb
     const spiritGroup = new THREE.Group();
     scene.add(spiritGroup);
 
-    const spiritBodyGeo = createSculptedDomeGeometry();
-    const spiritBodyMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#f4f4f8'),
-      roughness: 0.28,
-      metalness: 0.04,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.14,
-    });
-    const spiritBody = new THREE.Mesh(spiritBodyGeo, spiritBodyMat);
-    spiritBody.scale.set(1.02, 1.0, 0.96);
-    spiritGroup.add(spiritBody);
+    let eyeLeft: THREE.Object3D | null = null;
+    let eyeRight: THREE.Object3D | null = null;
+    let disposed = false;
 
-    const eyeGeo = new THREE.CapsuleGeometry(0.036, 0.095, 10, 18);
-    const eyeMat = new THREE.MeshPhysicalMaterial({
+    const spiritCeramicMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#f8fafc'),
+      roughness: 0.24,
+      metalness: 0.02,
+      envMapIntensity: 0.75,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.22,
+    });
+    const spiritEyeMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color('#09090b'),
-      roughness: 0.1,
+      roughness: 0.08,
+      metalness: 0.05,
       clearcoat: 1.0,
     });
-    const eyeLeft = new THREE.Mesh(eyeGeo, eyeMat);
-    eyeLeft.position.set(-0.11, 0.03, 0.435);
-    const eyeRight = new THREE.Mesh(eyeGeo, eyeMat);
-    eyeRight.position.set(0.11, 0.03, 0.435);
-    spiritGroup.add(eyeLeft, eyeRight);
+
+    const loader = new GLTFLoader();
+    loader.load('/models/spirit.glb', (gltf) => {
+      if (disposed) return;
+      const model = gltf.scene;
+      model.updateMatrixWorld(true);
+
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      model.position.sub(center);
+      model.updateMatrixWorld(true);
+
+      const eyeL = model.getObjectByName('eye_left');
+      if (eyeL) {
+        const eyeCenter = new THREE.Box3().setFromObject(eyeL).getCenter(new THREE.Vector3());
+        if (eyeCenter.z < 0) {
+          model.rotation.y = Math.PI;
+          model.updateMatrixWorld(true);
+        }
+      }
+
+      eyeLeft = model.getObjectByName('eye_left') ?? null;
+      eyeRight = model.getObjectByName('eye_right') ?? null;
+
+      model.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        if (child.name === 'spirit_body') {
+          child.material = spiritCeramicMat;
+        } else if (child.name === 'eye_left' || child.name === 'eye_right') {
+          child.material = spiritEyeMat;
+        }
+      });
+
+      spiritGroup.add(model);
+    });
 
     // =========================================================================
-    // 2. SPHERE STATE: Geodesic Wireframe Sphere + Wave Nodes + Telemetry
+    // 2. SPHERE STATE: Sleek Reference Geodesic Sphere + Nodes + Telemetry
     // =========================================================================
     const sphereGroup = new THREE.Group();
     sphereGroup.position.y = -5.2;
     scene.add(sphereGroup);
 
-    const outerIco = new THREE.IcosahedronGeometry(2.2, 2);
+    const outerIco = new THREE.IcosahedronGeometry(2.15, 2);
     const outerWireGeo = new THREE.WireframeGeometry(outerIco);
     const sphereUniforms = {
       uTime: {value: 0},
@@ -420,7 +480,7 @@ export default function AiDataStage3D({
     const outerSphere = new THREE.LineSegments(outerWireGeo, outerWireMat);
     sphereGroup.add(outerSphere);
 
-    const innerIco = new THREE.IcosahedronGeometry(1.74, 1);
+    const innerIco = new THREE.IcosahedronGeometry(1.75, 1);
     const innerWireGeo = new THREE.WireframeGeometry(innerIco);
     const innerWireMat = new THREE.LineBasicMaterial({
       color: new THREE.Color('#6366f1'),
@@ -441,12 +501,12 @@ export default function AiDataStage3D({
       const col = new THREE.Color().lerpColors(
         new THREE.Color('#818cf8'),
         new THREE.Color('#ffffff'),
-        THREE.MathUtils.clamp((y + 2.2) / 4.4, 0, 1),
+        THREE.MathUtils.clamp((y + 2.15) / 4.3, 0, 1),
       );
       nodeColors[i * 3] = col.r;
       nodeColors[i * 3 + 1] = col.g;
       nodeColors[i * 3 + 2] = col.b;
-      nodeSizes[i] = 2.8;
+      nodeSizes[i] = 2.6;
       nodePhases[i] = i * 0.35;
     }
     const nodesGeo = new THREE.BufferGeometry();
@@ -531,7 +591,6 @@ export default function AiDataStage3D({
     }
     window.addEventListener('resize', onResize);
 
-    let disposed = false;
     let paused = false;
     let rafId = 0;
     let rawProgress = modeRef.current === 'sphere' ? 1 : 0;
@@ -553,7 +612,6 @@ export default function AiDataStage3D({
       if (reducedMotion) {
         rawProgress = targetProgress;
       } else {
-        // Deterministic 1.45s page-glide timeline
         const step = dt / 1.45;
         if (rawProgress < targetProgress) {
           rawProgress = Math.min(targetProgress, rawProgress + step);
@@ -566,8 +624,7 @@ export default function AiDataStage3D({
       const sphereIn = easeInOutCubic(THREE.MathUtils.clamp((rawProgress - 0.25) / 0.75, 0, 1));
       const cameraGlide = easeInOutCubic(rawProgress);
 
-      // Smooth camera vertical glide like sliding a page
-      camera.position.y = THREE.MathUtils.lerp(0.45, 0.05, cameraGlide);
+      camera.position.y = THREE.MathUtils.lerp(0.42, 0.05, cameraGlide);
       camera.lookAt(0, 0, 0);
 
       smoothPointer.lerp(pointer, 0.06);
@@ -578,7 +635,7 @@ export default function AiDataStage3D({
       sphereUniforms.uEnergy.value += (targetEnergy - sphereUniforms.uEnergy.value) * 0.06;
       nodesUniforms.uEnergy.value = sphereUniforms.uEnergy.value;
 
-      // 1. Update Orbit State (3D Wave Rings + Riding Bokeh + 3D Dome Spirit)
+      // 1. Update Orbit State
       const orbitVisibility = 1 - orbitOut;
       orbitPlane.visible = orbitVisibility > 0.005;
       if (orbitPlane.visible) {
@@ -593,31 +650,34 @@ export default function AiDataStage3D({
         bokehUniforms.uScale.value = ringScale;
         bokehUniforms.uWaveAmp.value = ringUniforms.uWaveAmp.value;
         bokehUniforms.uPointer.value.copy(smoothPointer);
-        bokehUniforms.uOpacity.value = 0.9 * orbitVisibility;
+        bokehUniforms.uOpacity.value = orbitVisibility;
 
-        orbitPlane.rotation.z = reducedMotion ? 0 : t * 0.05;
+        haloMat.opacity = orbitVisibility;
+        orbitPlane.rotation.z = reducedMotion ? 0 : t * 0.04;
       }
 
       const spiritScale = Math.max(0.001, 1 - orbitOut * 0.92);
       spiritGroup.scale.setScalar(spiritScale);
       spiritGroup.visible = orbitVisibility > 0.02;
       if (spiritGroup.visible) {
-        const bob = reducedMotion ? 0 : Math.sin(t * 1.4) * 0.06;
+        const bob = reducedMotion ? 0 : Math.sin(t * 1.4) * 0.055;
         spiritGroup.position.y = bob + orbitOut * 1.1;
         spiritGroup.position.z = -orbitOut * 1.8;
-        spiritGroup.rotation.y += (smoothPointer.x * 0.52 - spiritGroup.rotation.y) * 0.08;
-        spiritGroup.rotation.x += (-smoothPointer.y * 0.28 - spiritGroup.rotation.x) * 0.08;
+        spiritGroup.rotation.y += (smoothPointer.x * 0.46 - spiritGroup.rotation.y) * 0.08;
+        spiritGroup.rotation.x += (-smoothPointer.y * 0.24 - spiritGroup.rotation.x) * 0.08;
 
         if (now > nextBlinkAt) {
           blinkUntil = now + 130;
           nextBlinkAt = now + 2800 + Math.random() * 2200;
         }
         const eyeScaleY = now < blinkUntil ? 0.1 : 1;
-        eyeLeft.scale.y += (eyeScaleY - eyeLeft.scale.y) * 0.35;
-        eyeRight.scale.y += (eyeScaleY - eyeRight.scale.y) * 0.35;
+        if (eyeLeft && eyeRight) {
+          eyeLeft.scale.y += (eyeScaleY - eyeLeft.scale.y) * 0.35;
+          eyeRight.scale.y += (eyeScaleY - eyeRight.scale.y) * 0.35;
+        }
       }
 
-      // 2. Update Sphere State (rising smoothly from below like a page slide)
+      // 2. Update Sphere State
       sphereGroup.visible = sphereIn > 0.005;
       sphereGroup.position.y = -5.2 * (1 - sphereIn);
       sphereUniforms.uTime.value = t;
@@ -674,14 +734,17 @@ export default function AiDataStage3D({
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
 
+      envRT.dispose();
+      pmrem.dispose();
+      haloTexture.dispose();
+      haloGeo.dispose();
+      haloMat.dispose();
       ringGeo.dispose();
       ringMat.dispose();
       bokehGeo.dispose();
       bokehMat.dispose();
-      spiritBodyGeo.dispose();
-      spiritBodyMat.dispose();
-      eyeGeo.dispose();
-      eyeMat.dispose();
+      spiritCeramicMat.dispose();
+      spiritEyeMat.dispose();
       outerIco.dispose();
       outerWireGeo.dispose();
       outerWireMat.dispose();
