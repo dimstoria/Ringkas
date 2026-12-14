@@ -1,5 +1,4 @@
 import {lazy, Suspense, useEffect, useRef, useState} from 'react';
-import type {StageActivity, StageMode} from './components/AiDataStage3D.js';
 import {FaqSection} from './components/FaqSection.js';
 import {Footer} from './components/Footer.js';
 import {Header} from './components/Header.js';
@@ -18,13 +17,11 @@ import {
 } from './lib/history.js';
 import {formatDisplayShortUrl, getCurrentOrigin} from './lib/links.js';
 
-const AiDataStage3D = lazy(() => import('./components/AiDataStage3D.js'));
+const SplineHeroStage = lazy(() => import('./components/SplineHeroStage.js'));
 
 function App() {
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
   const [prefillAlias, setPrefillAlias] = useState<PrefillAliasRequest | null>(null);
-  const [heroMode, setHeroMode] = useState<StageMode>('orbit');
-  const [stageActivity, setStageActivity] = useState<StageActivity>('idle');
   const [statsOpen, setStatsOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -107,18 +104,19 @@ function App() {
   }
 
   function handleActivateShortener() {
-    setHeroMode('sphere');
-    const heroEl = document.getElementById('shorten');
-    heroEl?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    const formEl = document.getElementById('shorten-form-anchor');
+    formEl?.scrollIntoView({behavior: 'smooth', block: 'center'});
+    window.setTimeout(() => {
+      document.getElementById('url-input')?.focus();
+    }, 300);
   }
 
   function handleSelectAlias(alias: string) {
-    setHeroMode('sphere');
     setPrefillAlias({value: alias, nonce: Date.now()});
     const displayOrigin = formatDisplayShortUrl(getCurrentOrigin());
     showToast(`Alias ${displayOrigin}/${alias} siap dicoba. Tempel URL tujuanmu.`);
-    const heroEl = document.getElementById('shorten');
-    heroEl?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    const formEl = document.getElementById('shorten-form-anchor');
+    formEl?.scrollIntoView({behavior: 'smooth', block: 'center'});
   }
 
   return (
@@ -136,90 +134,42 @@ function App() {
       />
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        {/* HERO SECTION — 2-State Spline "AiData Model Interaction" Experience */}
-        <section
-          id="shorten"
-          className="relative flex min-h-[78vh] scroll-mt-20 flex-col items-center justify-center overflow-hidden bg-[#040407] py-12 sm:min-h-[82vh]"
-        >
-          {/* Electric Indigo Horizon Glow (active in Sphere mode) */}
-          <div
-            aria-hidden="true"
-            className={`rks-horizon-glow pointer-events-none absolute inset-0 ${
-              heroMode === 'sphere' ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-
-          {/* Interactive Three.js + GLSL 3D Stage */}
-          <div className="absolute inset-0">
+        {/* HERO SECTION — Full-bleed Interactive Spline 3D + Docked Shortener */}
+        <section id="shorten" className="relative scroll-mt-20 overflow-hidden bg-[#040407]">
+          <div className="relative h-[56vh] min-h-[400px] max-h-[580px] w-full bg-[#040407]">
             <Suspense fallback={null}>
-              <AiDataStage3D
-                mode={heroMode}
-                activity={stageActivity}
-                onSpiritClick={() => setHeroMode('sphere')}
-              />
+              <SplineHeroStage />
             </Suspense>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#040407] via-[#040407]/45 to-transparent"
+            />
           </div>
 
-          {/* Foreground Interactive UI Overlay — Smooth Page-Glide Layers */}
-          <div className="pointer-events-none relative z-10 mx-auto grid w-full max-w-5xl grid-cols-1 items-center px-5 sm:px-8">
-            {/* Orbit Layer */}
-            <div
-              aria-hidden={heroMode !== 'orbit'}
-              inert={heroMode !== 'orbit'}
-              className={`col-start-1 row-start-1 flex flex-col items-center text-center transition-all duration-[950ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                heroMode === 'orbit'
-                  ? 'translate-y-0 opacity-100 pointer-events-auto'
-                  : '-translate-y-12 opacity-0 pointer-events-none'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setHeroMode('sphere')}
-                className="mb-28 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-xs font-medium text-white shadow-[0_0_24px_rgba(99,102,241,0.3)] backdrop-blur-md transition hover:border-indigo-400 hover:bg-indigo-600"
-              >
-                <span>Klik Saya</span>
-                <span aria-hidden="true">&rarr;</span>
-              </button>
-
-              <div className="mt-24 flex flex-col items-center gap-3">
-                <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-white sm:text-5xl">
-                  Tautan panjang.{' '}
-                  <span className="text-indigo-300">Jadi ringkas.</span>
-                </h1>
-                <p className="max-w-md text-sm leading-relaxed text-zinc-400 sm:text-base">
-                  Pemendek tautan rks.biz.id &amp; pembuat QR siap cetak tanpa daftar akun.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setHeroMode('sphere')}
-                  className="btn-white-pill mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 px-6 text-sm"
-                >
-                  <span>Mulai Ringkas</span>
-                  <span aria-hidden="true">&rarr;</span>
-                </button>
-              </div>
+          <div
+            id="shorten-form-anchor"
+            className="relative z-10 mx-auto -mt-12 w-full max-w-3xl px-5 pb-14 sm:px-8"
+          >
+            <div className="mb-6 text-center">
+              <p className="font-mono text-xs font-semibold tracking-[0.18em] text-indigo-300 uppercase">
+                rks.biz.id &middot; Pemendek Tautan &amp; QR
+              </p>
+              <h1 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.03em] text-white sm:text-5xl">
+                Tautan panjang.{' '}
+                <span className="text-indigo-300">Jadi ringkas.</span>
+              </h1>
+              <p className="mx-auto mt-2.5 max-w-lg text-sm leading-relaxed text-zinc-400 sm:text-base">
+                Tempel alamat web apa saja untuk membuat link pendek, kode QR siap cetak, masa
+                berlaku, kata sandi, dan UTM gratis tanpa login.
+              </p>
             </div>
 
-            {/* Sphere (ShortenForm) Layer */}
-            <div
-              aria-hidden={heroMode !== 'sphere'}
-              inert={heroMode !== 'sphere'}
-              className={`col-start-1 row-start-1 transition-all duration-[950ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                heroMode === 'sphere'
-                  ? 'translate-y-0 opacity-100 delay-150 pointer-events-auto'
-                  : 'translate-y-16 opacity-0 pointer-events-none'
-              }`}
-            >
-              <ShortenForm
-                onLinkCreated={handleLinkCreated}
-                onClicksUpdated={handleClicksUpdated}
-                prefillAlias={prefillAlias}
-                onReturnToOrbit={() => setHeroMode('orbit')}
-                onActivityChange={setStageActivity}
-                isVisible={heroMode === 'sphere'}
-                onNotify={showToast}
-              />
-            </div>
+            <ShortenForm
+              onLinkCreated={handleLinkCreated}
+              onClicksUpdated={handleClicksUpdated}
+              prefillAlias={prefillAlias}
+              onNotify={showToast}
+            />
           </div>
         </section>
 

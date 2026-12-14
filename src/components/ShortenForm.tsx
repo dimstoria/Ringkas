@@ -49,7 +49,6 @@ import {
   type QrPreferences,
 } from '../lib/qr-prefs.js';
 import {appendUtmParams, countActiveUtm, EMPTY_UTM, UTM_PRESETS, type UtmParams} from '../lib/utm.js';
-import type {StageActivity} from './AiDataStage3D.js';
 
 export interface PrefillAliasRequest {
   value: string;
@@ -60,9 +59,6 @@ interface ShortenFormProps {
   onLinkCreated: (item: HistoryItem) => void;
   onClicksUpdated?: (code: string, clicks: number) => void;
   prefillAlias?: PrefillAliasRequest | null;
-  onReturnToOrbit?: () => void;
-  onActivityChange?: (activity: StageActivity) => void;
-  isVisible?: boolean;
   onNotify?: (message: string) => void;
 }
 
@@ -85,17 +81,10 @@ const EXPIRY_OPTIONS = [
   {value: '30d', label: '30 Hari'},
 ] as const;
 
-function randomSevenDigits(): string {
-  return String(Math.floor(1000000 + Math.random() * 8999999));
-}
-
 export function ShortenForm({
   onLinkCreated,
   onClicksUpdated,
   prefillAlias,
-  onReturnToOrbit,
-  onActivityChange,
-  isVisible = true,
   onNotify,
 }: ShortenFormProps) {
   const [url, setUrl] = useState('');
@@ -111,7 +100,6 @@ export function ShortenForm({
   const [result, setResult] = useState<CreatedLink | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [expandedDestination, setExpandedDestination] = useState(false);
-  const [tickerDigits, setTickerDigits] = useState('1271881');
 
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
@@ -130,31 +118,6 @@ export function ShortenForm({
   const submittingRef = useRef(false);
 
   useEffect(() => {
-    if (!isVisible) return;
-    const timer = window.setTimeout(() => {
-      urlInputRef.current?.focus();
-    }, 450);
-    return () => window.clearTimeout(timer);
-  }, [isVisible]);
-
-  useEffect(() => {
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!isVisible || reducedMotion || result || customCode.trim()) return;
-
-    const intervalMs = loading ? 85 : 420;
-    const id = window.setInterval(() => {
-      setTickerDigits((prev) => {
-        if (loading) return randomSevenDigits();
-        const next = (Number(prev) + 137) % 8999999;
-        return String(1000000 + next);
-      });
-    }, intervalMs);
-    return () => window.clearInterval(id);
-  }, [isVisible, loading, result, customCode]);
-
-  useEffect(() => {
     if (!prefillAlias) return;
     setActivePanel('alias');
     setCustomCode(prefillAlias.value);
@@ -163,29 +126,6 @@ export function ShortenForm({
       urlInputRef.current?.focus();
     }, 260);
   }, [prefillAlias]);
-
-  useEffect(() => {
-    if (!onActivityChange) return;
-    if (loading) {
-      onActivityChange('loading');
-      return;
-    }
-    if (error) {
-      onActivityChange('error');
-      const timer = window.setTimeout(() => onActivityChange('idle'), 2600);
-      return () => window.clearTimeout(timer);
-    }
-    if (result) {
-      onActivityChange('success');
-      const timer = window.setTimeout(() => onActivityChange('idle'), 3200);
-      return () => window.clearTimeout(timer);
-    }
-    if (url.trim() || customCode.trim()) {
-      onActivityChange('typing');
-      return;
-    }
-    onActivityChange('idle');
-  }, [loading, error, result, url, customCode, onActivityChange]);
 
   useEffect(() => {
     saveQrPreferences(qrPrefs);
@@ -459,46 +399,14 @@ export function ShortenForm({
   const activeExpiryLabel =
     EXPIRY_OPTIONS.find((item) => item.value === expiresIn)?.label ?? 'Permanen';
 
-  const tickerText = result
-    ? displayShortUrl
-    : aliasValue
-      ? `${displayOrigin}/${aliasValue}`
-      : tickerDigits;
-
   return (
     <div className="pointer-events-auto mx-auto w-full max-w-2xl text-left">
       <p className="sr-only" role="status" aria-live="polite">
         {statusMessage}
       </p>
 
-      {/* Monospace Data Ticker matching the Spline geodesic sphere */}
-      <div className="mb-6 text-center select-none">
-        <p className="font-mono text-3xl font-light tracking-[0.2em] text-white tabular-nums drop-shadow-[0_0_24px_rgba(99,102,241,0.65)] sm:text-5xl">
-          {tickerText}
-        </p>
-        <p className="mt-2 font-mono text-[11px] font-medium tracking-[0.18em] text-indigo-200/80 uppercase">
-          {result
-            ? 'Tautan aktif dan siap dibagikan'
-            : loading
-              ? 'Meringkas tautan panjang...'
-              : 'Tempel tautan panjang di bawah'}
-        </p>
-      </div>
-
-      {/* Signature 2-Pill Bar: "Kembali" + White Input Pill */}
       <form onSubmit={handleSubmit} noValidate aria-busy={loading}>
-        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-          {onReturnToOrbit ? (
-            <button
-              type="button"
-              onClick={onReturnToOrbit}
-              className="inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-zinc-950 shadow-[0_0_26px_rgba(99,102,241,0.3)] transition hover:bg-indigo-600 hover:text-white"
-            >
-              Kembali
-            </button>
-          ) : null}
-
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-white p-1.5 pl-4 shadow-[0_0_40px_rgba(99,102,241,0.32)]">
+        <div className="flex min-w-0 items-center gap-2 rounded-full bg-white p-1.5 pl-4 shadow-[0_0_40px_rgba(99,102,241,0.32)]">
             {detectedDomain ? (
               <span
                 aria-hidden="true"
@@ -552,7 +460,6 @@ export function ShortenForm({
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               )}
             </button>
-          </div>
         </div>
 
         {/* 4-Chip Dark Glass Option Toolbar */}
