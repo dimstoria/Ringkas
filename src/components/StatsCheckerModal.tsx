@@ -116,7 +116,7 @@ export function StatsCheckerModal({
     if (!stats) return null;
     if (stats.status === 'disabled') {
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-200">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-800">
           <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
           Dinonaktifkan
         </span>
@@ -124,15 +124,15 @@ export function StatsCheckerModal({
     }
     if (stats.status === 'expired') {
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           Kedaluwarsa
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-700" aria-hidden="true" />
         Aktif
       </span>
     );
@@ -144,21 +144,21 @@ export function StatsCheckerModal({
       aria-modal="true"
       aria-labelledby="stats-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-sm"
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#0c0c12] p-6 shadow-2xl"
+        className="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-indigo-300 uppercase">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-zinc-600 uppercase">
               <BarChart3 className="h-4 w-4" aria-hidden="true" />
               <span>Statistik Tautan</span>
             </div>
             <h2
               id="stats-modal-title"
-              className="mt-1 font-display text-2xl font-bold tracking-tight text-white"
+              className="mt-1 font-display text-2xl font-bold tracking-tight text-zinc-950"
             >
               Cek jumlah klik tautan
             </h2>
@@ -167,7 +167,7 @@ export function StatsCheckerModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup cek statistik"
-            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 text-zinc-300 transition hover:bg-white/10 hover:text-white"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-200 text-zinc-700 transition hover:bg-zinc-100 hover:text-zinc-950"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -179,7 +179,7 @@ export function StatsCheckerModal({
           </label>
           <div className="relative flex-1">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500"
               aria-hidden="true"
             />
             <input
@@ -191,7 +191,7 @@ export function StatsCheckerModal({
               placeholder="rks.biz.id/kode atau kode"
               autoComplete="off"
               spellCheck={false}
-              className="min-h-11 w-full rounded-full border border-white/15 bg-white/5 pr-4 pl-10 text-sm text-white placeholder:text-zinc-500 focus:border-indigo-400 focus:outline-none"
+              className="min-h-11 w-full rounded-full border border-zinc-300 bg-white pr-4 pl-10 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-950 focus:outline-none"
             />
           </div>
           <button
@@ -206,7 +206,7 @@ export function StatsCheckerModal({
 
         {history.length > 0 ? (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-medium text-zinc-400">Terbaru:</span>
+            <span className="text-xs font-medium text-zinc-600">Terbaru:</span>
             {history.slice(0, 4).map((item) => (
               <button
                 key={item.code}
@@ -215,7 +215,7 @@ export function StatsCheckerModal({
                   setQuery(item.code);
                   void lookupCode(item.code);
                 }}
-                className="inline-flex min-h-9 cursor-pointer items-center rounded-full border border-white/15 bg-white/5 px-3 font-mono text-xs font-medium text-zinc-200 transition hover:border-indigo-400/60 hover:bg-white/10"
+                className="inline-flex min-h-9 cursor-pointer items-center rounded-full border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs font-medium text-zinc-800 transition hover:border-zinc-400 hover:bg-zinc-100"
               >
                 /{item.code}
               </button>
@@ -226,21 +226,21 @@ export function StatsCheckerModal({
         {error ? (
           <p
             role="alert"
-            className="mt-4 rounded-xl border border-rose-500/30 bg-rose-950/60 px-4 py-3 text-sm font-medium text-rose-200"
+            className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
           >
             {error}
           </p>
         ) : null}
 
         {stats ? (
-          <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="mt-5 rounded-2xl border border-zinc-200 bg-zinc-50/70 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-base font-semibold text-white">
+              <span className="font-mono text-base font-semibold text-zinc-950">
                 {displayShortUrl}
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 {statusBadge}
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium text-zinc-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700">
                   {stats.hasPassword ? (
                     <>
                       <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -256,18 +256,18 @@ export function StatsCheckerModal({
               </div>
             </div>
 
-            <div className="mt-4 flex items-baseline justify-between gap-4 border-y border-white/10 py-4">
+            <div className="mt-4 flex items-baseline justify-between gap-4 border-y border-zinc-200 py-4">
               <div>
-                <p className="font-display text-4xl font-extrabold tracking-tight tabular-nums text-white">
+                <p className="font-display text-4xl font-extrabold tracking-tight tabular-nums text-zinc-950">
                   {stats.clicks.toLocaleString('id-ID')}
                 </p>
-                <p className="mt-0.5 text-sm text-zinc-400">Total klik manusia tercatat</p>
+                <p className="mt-0.5 text-sm text-zinc-600">Total klik manusia tercatat</p>
               </div>
               <div className="text-right">
                 <p className="text-xs font-semibold tracking-wider text-zinc-500 uppercase">
                   Masa Berlaku
                 </p>
-                <p className="mt-1 text-sm font-medium text-zinc-200">
+                <p className="mt-1 text-sm font-medium text-zinc-800">
                   {expiryInfo ? expiryInfo.label : 'Permanen'}
                 </p>
               </div>
@@ -277,10 +277,10 @@ export function StatsCheckerModal({
               <button
                 type="button"
                 onClick={() => void handleCopy()}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-900 transition hover:border-zinc-500"
               >
                 {copied ? (
-                  <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                  <Check className="h-4 w-4 text-emerald-800" aria-hidden="true" />
                 ) : (
                   <Copy className="h-4 w-4" aria-hidden="true" />
                 )}
@@ -290,7 +290,7 @@ export function StatsCheckerModal({
                 href={fullShortUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-900 transition hover:border-zinc-500"
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 <span>Buka</span>
@@ -299,14 +299,14 @@ export function StatsCheckerModal({
                 type="button"
                 onClick={() => void lookupCode(stats.code)}
                 disabled={loading}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white disabled:opacity-60"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-900 transition hover:border-zinc-500 disabled:opacity-60"
               >
                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>Segarkan</span>
               </button>
               <a
                 href={`/report-abuse?code=${encodeURIComponent(stats.code)}`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-300 transition hover:border-rose-500/40 hover:bg-rose-500/15 hover:text-rose-200"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800"
               >
                 <Flag className="h-4 w-4" aria-hidden="true" />
                 <span>Laporkan</span>

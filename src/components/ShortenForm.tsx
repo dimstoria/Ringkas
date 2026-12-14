@@ -12,6 +12,7 @@ import {
   FileCode2,
   Frame,
   Image as ImageIcon,
+  Link2,
   Loader2,
   Lock,
   Maximize2,
@@ -400,19 +401,28 @@ export function ShortenForm({
     EXPIRY_OPTIONS.find((item) => item.value === expiresIn)?.label ?? 'Permanen';
 
   return (
-    <div className="pointer-events-auto mx-auto w-full max-w-2xl text-left">
+    <div className="mt-8 w-full text-left">
       <p className="sr-only" role="status" aria-live="polite">
         {statusMessage}
       </p>
 
       <form onSubmit={handleSubmit} noValidate aria-busy={loading}>
-        <div className="flex min-w-0 items-center gap-2 rounded-full bg-white p-1.5 pl-4 shadow-[0_0_40px_rgba(99,102,241,0.32)]">
+        <div className="rks-editorial-input-wrap flex flex-col gap-3 pb-3 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <div
+              className={`flex shrink-0 items-center justify-center transition-colors ${
+                detectedDomain ? 'text-emerald-800' : 'text-zinc-500'
+              }`}
+            >
+              <Link2 className="h-5 w-5" aria-hidden="true" />
+            </div>
+
             {detectedDomain ? (
               <span
                 aria-hidden="true"
-                className="hidden max-w-[132px] shrink-0 items-center gap-1.5 truncate rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 sm:inline-flex"
+                className="hidden max-w-[140px] shrink-0 items-center gap-1.5 truncate rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 sm:inline-flex"
               >
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-700" />
                 <span className="truncate">{detectedDomain}</span>
               </span>
             ) : null}
@@ -433,54 +443,56 @@ export function ShortenForm({
               value={url}
               onChange={(event) => setUrl(event.target.value)}
               placeholder="Tempel tautan panjang di sini..."
-              className="min-h-10 min-w-0 flex-1 bg-transparent px-1 text-sm font-medium text-zinc-950 placeholder:text-zinc-500 focus:outline-none sm:text-base"
+              className="min-h-12 min-w-0 flex-1 bg-transparent px-1 text-base font-medium text-zinc-950 placeholder:text-zinc-400 focus:outline-none sm:text-lg"
             />
+          </div>
 
+          <div className="flex shrink-0 items-center gap-2">
             {!url.trim() ? (
               <button
                 type="button"
                 onClick={() => void handlePasteFromClipboard()}
                 aria-label="Tempel tautan dari papan klip"
-                className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-zinc-200 bg-zinc-100 px-3 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-200 hover:text-zinc-950"
+                className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-950"
               >
-                <Clipboard className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Tempel</span>
+                <Clipboard className="h-4 w-4" aria-hidden="true" />
+                <span>Tempel</span>
               </button>
             ) : null}
 
             <button
               type="submit"
               disabled={loading}
-              aria-label="Ringkas tautan"
-              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-zinc-950 text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-70"
+              className={`rks-shimmer-btn inline-flex min-h-11 min-w-[132px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-zinc-950 px-6 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-75 ${
+                loading ? 'is-loading' : ''
+              }`}
             >
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              )}
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              <span>{loading ? 'Memproses' : 'Ringkas'}</span>
+              {!loading ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
             </button>
+          </div>
         </div>
 
-        {/* 4-Chip Dark Glass Option Toolbar */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        {/* 4-Chip Editorial Toolbar */}
+        <div className="mt-4 flex flex-wrap items-center justify-start gap-2">
           <button
             type="button"
             aria-expanded={activePanel === 'alias'}
             aria-controls="shorten-options-drawer"
             onClick={() => togglePanel('alias')}
-            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold backdrop-blur-md transition sm:text-sm ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition ${
               activePanel === 'alias'
-                ? 'border-indigo-400 bg-indigo-600 text-white'
-                : 'border-white/15 bg-black/55 text-zinc-200 hover:border-indigo-400/60 hover:text-white'
+                ? 'border-zinc-950 bg-zinc-950 text-white'
+                : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'
             }`}
           >
-            <AtSign className="h-3.5 w-3.5" aria-hidden="true" />
+            <AtSign className="h-4 w-4" aria-hidden="true" />
             <span>Alias</span>
             {aliasValue ? (
               <span
                 className={`h-2 w-2 rounded-full ${
-                  aliasIsValid ? 'bg-emerald-400' : 'bg-rose-400'
+                  aliasIsValid ? 'bg-emerald-500' : 'bg-rose-500'
                 }`}
               />
             ) : null}
@@ -491,13 +503,13 @@ export function ShortenForm({
             aria-expanded={activePanel === 'expiry'}
             aria-controls="shorten-options-drawer"
             onClick={() => togglePanel('expiry')}
-            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold backdrop-blur-md transition sm:text-sm ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition ${
               activePanel === 'expiry'
-                ? 'border-indigo-400 bg-indigo-600 text-white'
-                : 'border-white/15 bg-black/55 text-zinc-200 hover:border-indigo-400/60 hover:text-white'
+                ? 'border-zinc-950 bg-zinc-950 text-white'
+                : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'
             }`}
           >
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            <Clock className="h-4 w-4" aria-hidden="true" />
             <span>{expiresIn ? activeExpiryLabel : 'Kedaluwarsa'}</span>
           </button>
 
@@ -506,18 +518,18 @@ export function ShortenForm({
             aria-expanded={activePanel === 'password'}
             aria-controls="shorten-options-drawer"
             onClick={() => togglePanel('password')}
-            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold backdrop-blur-md transition sm:text-sm ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition ${
               activePanel === 'password'
-                ? 'border-indigo-400 bg-indigo-600 text-white'
-                : 'border-white/15 bg-black/55 text-zinc-200 hover:border-indigo-400/60 hover:text-white'
+                ? 'border-zinc-950 bg-zinc-950 text-white'
+                : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'
             }`}
           >
-            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+            <Lock className="h-4 w-4" aria-hidden="true" />
             <span>Sandi</span>
             {password ? (
               <span
                 className={`h-2 w-2 rounded-full ${
-                  passwordValid ? 'bg-emerald-400' : 'bg-rose-400'
+                  passwordValid ? 'bg-emerald-500' : 'bg-rose-500'
                 }`}
               />
             ) : null}
@@ -528,18 +540,18 @@ export function ShortenForm({
             aria-expanded={activePanel === 'utm'}
             aria-controls="shorten-options-drawer"
             onClick={() => togglePanel('utm')}
-            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold backdrop-blur-md transition sm:text-sm ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition ${
               activePanel === 'utm'
-                ? 'border-indigo-400 bg-indigo-600 text-white'
-                : 'border-white/15 bg-black/55 text-zinc-200 hover:border-indigo-400/60 hover:text-white'
+                ? 'border-zinc-950 bg-zinc-950 text-white'
+                : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'
             }`}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             <span>{utmCount > 0 ? `UTM · ${utmCount}` : 'UTM'}</span>
           </button>
         </div>
 
-        {/* Unified Collapsible Dark-Glass Drawer */}
+        {/* Unified Collapsible Drawer */}
         <div
           id="shorten-options-drawer"
           className={`rks-collapse w-full ${activePanel ? 'is-open' : ''}`}
@@ -547,11 +559,11 @@ export function ShortenForm({
           inert={!activePanel}
         >
           <div className="rks-collapse-inner">
-            <div className="mx-auto mt-3 w-full max-w-lg">
+            <div className="mt-3 w-full">
               {activePanel === 'alias' ? (
-                <div className="rounded-2xl border border-white/15 bg-zinc-950/90 p-3.5 backdrop-blur-xl">
-                  <div className="flex items-center overflow-hidden rounded-full border border-white/15 bg-white/5 pr-3 focus-within:border-indigo-400">
-                    <span className="flex min-h-11 shrink-0 items-center border-r border-white/10 bg-white/5 px-3.5 font-mono text-sm text-zinc-400 select-none">
+                <div className="rks-glass-chip rounded-2xl p-3.5">
+                  <div className="rks-alias-shell flex items-center overflow-hidden rounded-full border border-zinc-300 bg-white pr-3">
+                    <span className="flex min-h-11 shrink-0 items-center border-r border-zinc-200 bg-zinc-50 px-3.5 text-sm text-zinc-600 select-none">
                       {displayOrigin}/
                     </span>
                     <label htmlFor="alias-input" className="sr-only">
@@ -568,36 +580,37 @@ export function ShortenForm({
                       placeholder="promo-kamu"
                       aria-invalid={Boolean(aliasValue && !aliasIsValid)}
                       aria-describedby={error ? 'alias-helper shorten-error' : 'alias-helper'}
-                      className="min-h-11 w-full min-w-0 bg-transparent px-3 font-mono text-sm text-white placeholder:text-zinc-500 focus:outline-none sm:text-base"
+                      className="min-h-11 w-full min-w-0 bg-transparent px-3 text-sm text-zinc-950 placeholder:text-zinc-500 focus:outline-none sm:text-base"
                     />
                     {aliasValue ? (
                       <span
                         className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           aliasIsValid
-                            ? 'bg-emerald-500/15 text-emerald-300'
-                            : 'bg-rose-500/15 text-rose-300'
+                            ? 'bg-emerald-50 text-emerald-800'
+                            : 'bg-rose-50 text-rose-800'
                         }`}
                       >
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
-                            aliasIsValid ? 'bg-emerald-400' : 'bg-rose-400'
+                            aliasIsValid ? 'bg-emerald-700' : 'bg-rose-700'
                           }`}
                         />
-                        <span>{aliasIsValid ? 'ok' : 'cek'}</span>
+                        <span>{aliasIsValid ? 'format ok' : 'cek format'}</span>
                       </span>
                     ) : null}
                   </div>
                   <p
                     id="alias-helper"
-                    className="mt-2 px-1 text-center text-xs leading-relaxed text-zinc-400"
+                    className="mt-2.5 px-1 text-center text-sm leading-relaxed text-zinc-600"
                   >
-                    3-32 karakter: huruf, angka, (-), atau (_). Kosongkan untuk kode acak.
+                    3-32 karakter: huruf, angka, tanda hubung (-), atau garis bawah (_). Kosongkan
+                    untuk kode acak 5 karakter.
                   </p>
                 </div>
               ) : null}
 
               {activePanel === 'expiry' ? (
-                <div className="rounded-2xl border border-white/15 bg-zinc-950/90 p-4 backdrop-blur-xl">
+                <div className="rks-glass-chip rounded-2xl p-4">
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     {EXPIRY_OPTIONS.map((option) => {
                       const selected = expiresIn === option.value;
@@ -607,10 +620,10 @@ export function ShortenForm({
                           type="button"
                           aria-pressed={selected}
                           onClick={() => setExpiresIn(option.value)}
-                          className={`inline-flex min-h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-medium transition ${
+                          className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-medium transition ${
                             selected
-                              ? 'border-indigo-400 bg-indigo-600 text-white'
-                              : 'border-white/15 bg-white/5 text-zinc-200 hover:border-white/30'
+                              ? 'border-zinc-950 bg-zinc-950 text-white'
+                              : 'border-zinc-200 bg-white text-zinc-800 hover:border-zinc-400'
                           }`}
                         >
                           {option.label}
@@ -618,15 +631,15 @@ export function ShortenForm({
                       );
                     })}
                   </div>
-                  <p className="mt-2.5 text-center text-xs text-zinc-400">
+                  <p className="mt-2.5 text-center text-sm text-zinc-600">
                     Setelah masa berlaku habis, tautan otomatis berhenti mengarah ke halaman tujuan.
                   </p>
                 </div>
               ) : null}
 
               {activePanel === 'password' ? (
-                <div className="rounded-2xl border border-white/15 bg-zinc-950/90 p-4 backdrop-blur-xl">
-                  <div className="flex items-center overflow-hidden rounded-full border border-white/15 bg-white/5 pr-2 focus-within:border-indigo-400">
+                <div className="rks-glass-chip rounded-2xl p-4">
+                  <div className="flex items-center overflow-hidden rounded-full border border-zinc-300 bg-white pr-2">
                     <label htmlFor="link-password-input" className="sr-only">
                       Kata sandi tautan
                     </label>
@@ -639,14 +652,14 @@ export function ShortenForm({
                       onChange={(event) => setPassword(event.target.value)}
                       placeholder="Buat kata sandi (4-64 karakter)..."
                       aria-invalid={Boolean(password && !passwordValid)}
-                      className="min-h-11 w-full min-w-0 bg-transparent px-4 text-sm text-white placeholder:text-zinc-500 focus:outline-none sm:text-base"
+                      className="min-h-11 w-full min-w-0 bg-transparent px-4 text-sm text-zinc-950 placeholder:text-zinc-500 focus:outline-none sm:text-base"
                     />
                     {password ? (
                       <span
                         className={`mr-1.5 inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           passwordValid
-                            ? 'bg-emerald-500/15 text-emerald-300'
-                            : 'bg-rose-500/15 text-rose-300'
+                            ? 'bg-emerald-50 text-emerald-800'
+                            : 'bg-rose-50 text-rose-800'
                         }`}
                       >
                         {passwordValid ? 'siap' : 'min 4'}
@@ -656,7 +669,7 @@ export function ShortenForm({
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                      className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
+                      className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
                     >
                       {showPassword ? (
                         <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -665,14 +678,14 @@ export function ShortenForm({
                       )}
                     </button>
                   </div>
-                  <p className="mt-2.5 text-center text-xs text-zinc-400">
+                  <p className="mt-2.5 text-center text-sm text-zinc-600">
                     Pengunjung harus memasukkan kata sandi ini sebelum diarahkan ke URL tujuan.
                   </p>
                 </div>
               ) : null}
 
               {activePanel === 'utm' ? (
-                <div className="rounded-2xl border border-white/15 bg-zinc-950/90 p-4 backdrop-blur-xl">
+                <div className="rks-glass-chip rounded-2xl p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {UTM_PRESETS.map((preset) => (
@@ -680,7 +693,7 @@ export function ShortenForm({
                           key={preset.id}
                           type="button"
                           onClick={() => setUtm(preset.utm)}
-                          className="inline-flex min-h-9 cursor-pointer items-center rounded-full border border-white/15 bg-white/5 px-3 text-xs font-medium text-zinc-200 transition hover:border-indigo-400/60"
+                          className="inline-flex min-h-9 cursor-pointer items-center rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-800 transition hover:border-zinc-400"
                         >
                           {preset.label}
                         </button>
@@ -690,7 +703,7 @@ export function ShortenForm({
                       <button
                         type="button"
                         onClick={() => setUtm(EMPTY_UTM)}
-                        className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium text-zinc-400 hover:bg-white/10 hover:text-white"
+                        className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         Reset
@@ -700,7 +713,10 @@ export function ShortenForm({
 
                   <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="utm-source" className="mb-1 block text-xs font-semibold text-zinc-300">
+                      <label
+                        htmlFor="utm-source"
+                        className="mb-1 block text-xs font-semibold text-zinc-700"
+                      >
                         utm_source
                       </label>
                       <input
@@ -709,11 +725,14 @@ export function ShortenForm({
                         value={utm.source}
                         onChange={(e) => setUtm((p) => ({...p, source: e.target.value}))}
                         placeholder="instagram, tiktok, wa"
-                        className="min-h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white placeholder:text-zinc-500 focus:border-indigo-400 focus:outline-none"
+                        className="min-h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label htmlFor="utm-medium" className="mb-1 block text-xs font-semibold text-zinc-300">
+                      <label
+                        htmlFor="utm-medium"
+                        className="mb-1 block text-xs font-semibold text-zinc-700"
+                      >
                         utm_medium
                       </label>
                       <input
@@ -722,11 +741,14 @@ export function ShortenForm({
                         value={utm.medium}
                         onChange={(e) => setUtm((p) => ({...p, medium: e.target.value}))}
                         placeholder="social, chat, email"
-                        className="min-h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white placeholder:text-zinc-500 focus:border-indigo-400 focus:outline-none"
+                        className="min-h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label htmlFor="utm-campaign" className="mb-1 block text-xs font-semibold text-zinc-300">
+                      <label
+                        htmlFor="utm-campaign"
+                        className="mb-1 block text-xs font-semibold text-zinc-700"
+                      >
                         utm_campaign
                       </label>
                       <input
@@ -735,11 +757,14 @@ export function ShortenForm({
                         value={utm.campaign}
                         onChange={(e) => setUtm((p) => ({...p, campaign: e.target.value}))}
                         placeholder="promo-lebaran"
-                        className="min-h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white placeholder:text-zinc-500 focus:border-indigo-400 focus:outline-none"
+                        className="min-h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label htmlFor="utm-content" className="mb-1 block text-xs font-semibold text-zinc-300">
+                      <label
+                        htmlFor="utm-content"
+                        className="mb-1 block text-xs font-semibold text-zinc-700"
+                      >
                         utm_content
                       </label>
                       <input
@@ -748,13 +773,13 @@ export function ShortenForm({
                         value={utm.content}
                         onChange={(e) => setUtm((p) => ({...p, content: e.target.value}))}
                         placeholder="tombol-atas (opsional)"
-                        className="min-h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-sm text-white placeholder:text-zinc-500 focus:border-indigo-400 focus:outline-none"
+                        className="min-h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   {mergedPreviewUrl && utmCount > 0 ? (
-                    <p className="mt-3 truncate rounded-xl border border-white/10 bg-black/50 px-3 py-2 font-mono text-xs text-indigo-200">
+                    <p className="mt-3 truncate rounded-xl border border-zinc-200 bg-white px-3 py-2 font-mono text-xs text-zinc-700">
                       {mergedPreviewUrl}
                     </p>
                   ) : null}
@@ -769,25 +794,25 @@ export function ShortenForm({
         <p
           id="shorten-error"
           role="alert"
-          className="mt-4 rounded-xl border border-rose-500/30 bg-rose-950/70 px-4 py-2.5 text-center text-sm font-medium text-rose-200 backdrop-blur-md"
+          className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-center text-sm font-medium text-rose-800"
         >
           {error}
         </p>
       ) : null}
 
       {result ? (
-        <div className="rks-result-card mt-6 rounded-2xl p-5 text-left">
+        <div className="rks-result-card rks-result-enter mt-6 rounded-2xl p-5 text-left">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2
                   ref={resultHeadingRef}
                   tabIndex={-1}
-                  className="text-xs font-semibold tracking-[0.14em] text-indigo-300 uppercase focus:outline-none"
+                  className="text-xs font-semibold tracking-[0.14em] text-zinc-600 uppercase focus:outline-none"
                 >
                   Tautan Siap Bagikan
                 </h2>
-                <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 pl-3 pr-1 font-mono text-xs tabular-nums text-zinc-300">
+                <div className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 pl-3 pr-1 font-mono text-xs tabular-nums text-zinc-700">
                   <span>
                     {result.clicks !== null ? `${result.clicks} klik` : 'Statistik tidak tersedia'}
                   </span>
@@ -796,7 +821,7 @@ export function ShortenForm({
                     onClick={() => void refreshStats(result.code)}
                     disabled={refreshingStats}
                     aria-label={`Muat ulang jumlah klik untuk ${displayShortUrl}`}
-                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+                    className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-200/70 hover:text-zinc-950 disabled:opacity-50"
                   >
                     <RefreshCw
                       className={`h-4 w-4 ${refreshingStats ? 'animate-spin' : ''}`}
@@ -810,7 +835,7 @@ export function ShortenForm({
                 href={fullShortUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 block break-all font-mono text-lg font-semibold text-white underline decoration-white/25 underline-offset-4 transition-colors hover:text-indigo-300 hover:decoration-indigo-400 sm:text-xl"
+                className="mt-2 block break-all font-mono text-lg font-semibold text-zinc-950 underline decoration-zinc-300 underline-offset-4 transition-colors hover:text-zinc-600 hover:decoration-zinc-600 sm:text-xl"
               >
                 {displayShortUrl}
               </a>
@@ -818,13 +843,13 @@ export function ShortenForm({
               {result.hasPassword || resultExpiry ? (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   {result.hasPassword ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-medium text-indigo-200">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-800">
                       <Lock className="h-3 w-3" aria-hidden="true" />
                       Dilindungi sandi
                     </span>
                   ) : null}
                   {resultExpiry ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-xs font-medium text-zinc-300">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-800">
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       {resultExpiry.label}
                     </span>
@@ -834,18 +859,18 @@ export function ShortenForm({
 
               <div className="mt-2">
                 <p
-                  className={`text-sm leading-relaxed text-zinc-400 break-all ${
+                  className={`text-sm leading-relaxed text-zinc-600 break-all ${
                     expandedDestination ? '' : 'line-clamp-2'
                   }`}
                 >
-                  <span className="font-medium text-zinc-200">Tujuan: </span>
+                  <span className="font-medium text-zinc-800">Tujuan: </span>
                   {result.originalUrl}
                 </p>
                 {isLongDestination ? (
                   <button
                     type="button"
                     onClick={() => setExpandedDestination((prev) => !prev)}
-                    className="mt-1 inline-flex min-h-10 cursor-pointer items-center text-sm font-medium text-indigo-300 underline decoration-indigo-400/40 underline-offset-4 hover:text-white"
+                    className="mt-1 inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-zinc-800 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950"
                   >
                     {expandedDestination ? 'Ringkas tampilan tujuan' : 'Lihat tujuan lengkap'}
                   </button>
@@ -872,10 +897,10 @@ export function ShortenForm({
                   onClick={() => void handleCopyFull()}
                   aria-label={`Salin link lengkap ${displayShortUrl}`}
                   title="Salin link lengkap dengan https://"
-                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:text-zinc-950"
                 >
                   {copiedFull ? (
-                    <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                    <Check className="h-4 w-4 text-emerald-800" aria-hidden="true" />
                   ) : (
                     <Copy className="h-4 w-4" aria-hidden="true" />
                   )}
@@ -886,7 +911,7 @@ export function ShortenForm({
                   href={fullShortUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-4 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:text-zinc-950"
                 >
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   Buka
@@ -896,7 +921,7 @@ export function ShortenForm({
                   type="button"
                   onClick={() => void handleDownloadQr()}
                   disabled={downloadingQr}
-                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white disabled:opacity-60"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-4 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                   {downloadingQr ? 'Menyiapkan...' : `PNG (${qrPrefs.size}px)`}
@@ -906,7 +931,7 @@ export function ShortenForm({
                   type="button"
                   onClick={() => void handleDownloadQrSvg()}
                   disabled={downloadingQr}
-                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white disabled:opacity-60"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-4 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <FileCode2 className="h-4 w-4" aria-hidden="true" />
                   SVG
@@ -915,7 +940,7 @@ export function ShortenForm({
                 <button
                   type="button"
                   onClick={() => void handleCopyQrImage()}
-                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:text-white"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:text-zinc-950"
                 >
                   <ImageIcon className="h-4 w-4" aria-hidden="true" />
                   Salin QR
@@ -929,7 +954,7 @@ export function ShortenForm({
                 type="button"
                 onClick={() => qrDataUrl && setQrModalOpen(true)}
                 aria-label={`Perbesar kode QR untuk ${displayShortUrl}`}
-                className="group flex flex-col items-center rounded-2xl border border-white/15 bg-white p-2.5 shadow-lg transition hover:border-indigo-400"
+                className="group flex flex-col items-center rounded-2xl border border-zinc-200 bg-white p-2.5 shadow-sm transition hover:border-zinc-400"
               >
                 <div
                   className="flex h-36 w-36 items-center justify-center rounded-xl p-2"
@@ -956,20 +981,20 @@ export function ShortenForm({
                     <span className="font-mono text-xs text-zinc-600">Memuat QR...</span>
                   )}
                 </div>
-                <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-zinc-700 group-hover:text-zinc-950">
+                <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-zinc-600 group-hover:text-zinc-950">
                   <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                   Perbesar QR
                 </span>
               </button>
               {qrPrefs.transparent && !qrWithFrame ? (
-                <p className="mt-1.5 text-center text-xs text-zinc-400">Latar transparan</p>
+                <p className="mt-1.5 text-center text-xs text-zinc-600">Latar transparan</p>
               ) : null}
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-white/10 pt-4">
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-zinc-200 pt-4">
             <fieldset className="flex flex-wrap items-center gap-2">
-              <legend className="float-left mr-2 pt-2.5 text-sm font-medium text-zinc-300">
+              <legend className="float-left mr-2 pt-2.5 text-sm font-medium text-zinc-700">
                 Warna QR
               </legend>
               {QR_PRESETS.map((preset) => {
@@ -985,15 +1010,15 @@ export function ShortenForm({
                       setCustomQrColor(null);
                       setQrPrefs((prev) => ({...prev, preset: preset.id}));
                     }}
-                    className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition ${
+                    className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition ${
                       selected
-                        ? 'border-indigo-400 bg-indigo-600 text-white'
-                        : 'border-white/15 bg-white/5 text-zinc-300 hover:border-white/30'
+                        ? 'border-zinc-900 bg-zinc-100 text-zinc-950'
+                        : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-400'
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className="inline-block h-4 w-4 rounded-full border border-white/30"
+                      className="inline-block h-4 w-4 rounded-full border border-zinc-300"
                       style={{
                         backgroundImage: `linear-gradient(135deg, ${preset.dark} 50%, ${preset.light} 50%)`,
                       }}
@@ -1004,10 +1029,10 @@ export function ShortenForm({
               })}
 
               <label
-                className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition ${
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition ${
                   customQrColor
-                    ? 'border-indigo-400 bg-indigo-600 text-white'
-                    : 'border-white/15 bg-white/5 text-zinc-300 hover:border-white/30'
+                    ? 'border-zinc-900 bg-zinc-100 text-zinc-950'
+                    : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-400'
                 }`}
               >
                 <input
@@ -1028,10 +1053,10 @@ export function ShortenForm({
               onClick={() =>
                 setQrPrefs((prev) => ({...prev, transparent: !prev.transparent}))
               }
-              className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition ${
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition ${
                 qrPrefs.transparent
-                  ? 'border-indigo-400 bg-indigo-600 text-white'
-                  : 'border-white/15 bg-white/5 text-zinc-300 hover:border-white/30'
+                  ? 'border-zinc-900 bg-zinc-100 text-zinc-950'
+                  : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-400'
               }`}
             >
               Latar transparan
@@ -1042,10 +1067,10 @@ export function ShortenForm({
               aria-pressed={qrPrefs.withLogo}
               aria-label="Logo tengah"
               onClick={() => setQrPrefs((prev) => ({...prev, withLogo: !prev.withLogo}))}
-              className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition ${
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition ${
                 qrPrefs.withLogo
-                  ? 'border-indigo-400 bg-indigo-600 text-white'
-                  : 'border-white/15 bg-white/5 text-zinc-300 hover:border-white/30'
+                  ? 'border-zinc-900 bg-zinc-100 text-zinc-950'
+                  : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-400'
               }`}
             >
               Logo tengah
@@ -1056,10 +1081,10 @@ export function ShortenForm({
               aria-pressed={qrWithFrame}
               aria-label="Bingkai cetak"
               onClick={() => setQrWithFrame((prev) => !prev)}
-              className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition ${
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition ${
                 qrWithFrame
-                  ? 'border-indigo-400 bg-indigo-600 text-white'
-                  : 'border-white/15 bg-white/5 text-zinc-300 hover:border-white/30'
+                  ? 'border-zinc-900 bg-zinc-100 text-zinc-950'
+                  : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-400'
               }`}
             >
               <Frame className="h-4 w-4" aria-hidden="true" />
@@ -1067,7 +1092,7 @@ export function ShortenForm({
             </button>
 
             <fieldset className="flex flex-wrap items-center gap-2">
-              <legend className="float-left mr-2 pt-2.5 text-sm font-medium text-zinc-300">
+              <legend className="float-left mr-2 pt-2.5 text-sm font-medium text-zinc-700">
                 Ukuran unduh
               </legend>
               {QR_DOWNLOAD_SIZES.map((size) => {
@@ -1079,10 +1104,10 @@ export function ShortenForm({
                     aria-pressed={selected}
                     aria-label={`Ukuran unduh ${size} piksel`}
                     onClick={() => setQrPrefs((prev) => ({...prev, size}))}
-                    className={`inline-flex min-h-10 cursor-pointer items-center rounded-full border px-3.5 font-mono text-sm font-medium transition ${
+                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-3.5 font-mono text-sm font-medium transition ${
                       selected
-                        ? 'border-indigo-400 bg-indigo-600 text-white'
-                        : 'border-white/15 bg-white/5 text-zinc-300 hover:border-white/30'
+                        ? 'border-zinc-900 bg-zinc-100 text-zinc-950'
+                        : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-400'
                     }`}
                   >
                     {size}px
@@ -1103,14 +1128,14 @@ export function ShortenForm({
             setQrModalOpen(false);
             qrTriggerRef.current?.focus();
           }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-sm"
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#0c0c12] p-6 text-center shadow-2xl"
+            className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3">
-              <p className="truncate font-mono text-sm font-semibold text-white">
+              <p className="truncate font-mono text-sm font-semibold text-zinc-950">
                 {displayShortUrl}
               </p>
               <button
@@ -1121,12 +1146,12 @@ export function ShortenForm({
                   qrTriggerRef.current?.focus();
                 }}
                 aria-label="Tutup tampilan QR besar"
-                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 text-zinc-300 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-200 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            <div className="mt-4 flex justify-center rounded-xl border border-white/10 bg-white p-4">
+            <div className="mt-4 flex justify-center rounded-xl border border-zinc-200 bg-white p-4">
               <img
                 src={qrDataUrl}
                 alt={`Kode QR untuk ${displayShortUrl}`}
@@ -1147,7 +1172,7 @@ export function ShortenForm({
               <button
                 type="button"
                 onClick={() => void handleDownloadQrSvg()}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 hover:border-white/30"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-sm font-medium text-zinc-800 hover:border-zinc-400"
               >
                 <FileCode2 className="h-4 w-4" aria-hidden="true" />
                 SVG
@@ -1155,13 +1180,13 @@ export function ShortenForm({
               <button
                 type="button"
                 onClick={() => void handleCopyQrImage()}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 hover:border-white/30"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-sm font-medium text-zinc-800 hover:border-zinc-400"
               >
                 <ImageIcon className="h-4 w-4" aria-hidden="true" />
                 Salin
               </button>
             </div>
-            <p className="mt-3 text-sm text-zinc-400">
+            <p className="mt-3 text-sm text-zinc-600">
               Arahkan kamera ponsel ke kode QR di atas untuk membuka tautan.
             </p>
           </div>

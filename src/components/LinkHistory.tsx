@@ -206,18 +206,18 @@ export function LinkHistory({
   return (
     <section
       aria-labelledby="riwayat-heading"
-      className="border-t border-white/10 py-14 sm:py-16"
+      className="border-t border-zinc-200/80 bg-white/75 py-14 backdrop-blur-[2px] sm:py-16"
     >
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-baseline gap-2.5">
             <h2
               id="riwayat-heading"
-              className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl"
+              className="font-display text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl"
             >
               Riwayat di Perangkat Ini
             </h2>
-            <span className="font-mono text-sm text-zinc-400">({items.length})</span>
+            <span className="font-mono text-sm text-zinc-600">({items.length})</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -225,7 +225,7 @@ export function LinkHistory({
               type="button"
               onClick={() => void handleRefreshAll()}
               disabled={refreshingAll}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white disabled:opacity-60"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-50 hover:text-zinc-950 disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-4 w-4 ${refreshingAll ? 'animate-spin' : ''}`}
@@ -238,7 +238,7 @@ export function LinkHistory({
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-300 transition-colors hover:border-rose-500/40 hover:bg-rose-500/15 hover:text-rose-200"
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800"
               >
                 Bersihkan Riwayat
               </button>
@@ -246,9 +246,9 @@ export function LinkHistory({
               <div
                 role="region"
                 aria-label="Konfirmasi bersihkan riwayat"
-                className="flex flex-wrap items-center gap-2 rounded-2xl border border-rose-500/30 bg-rose-950/60 px-3.5 py-2"
+                className="flex flex-wrap items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2"
               >
-                <span className="text-sm font-medium text-rose-200">
+                <span className="text-sm font-medium text-rose-900">
                   Hapus semua {items.length} riwayat di perangkat ini?
                 </span>
                 <button
@@ -257,14 +257,14 @@ export function LinkHistory({
                     setConfirmClear(false);
                     onClear();
                   }}
-                  className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-rose-600 px-4 text-sm font-semibold text-white transition hover:bg-rose-500"
+                  className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800"
                 >
                   Ya, bersihkan
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmClear(false)}
-                  className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 transition hover:bg-white/10"
+                  className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-800 transition hover:bg-zinc-100"
                 >
                   Batal
                 </button>
@@ -273,7 +273,7 @@ export function LinkHistory({
           </div>
         </div>
 
-        <ul className="mt-5 divide-y divide-white/10 overflow-hidden rounded-[18px] border border-white/10 bg-[#0c0c12]">
+        <ul className="mt-5 divide-y divide-zinc-200 overflow-hidden rounded-[18px] border border-zinc-200 bg-white">
           {items.map((item) => {
             const fullUrl = formatFullShortUrl(resolveShortUrl(item.code, item.shortUrl));
             const displayUrl = formatDisplayShortUrl(fullUrl);
@@ -296,11 +296,11 @@ export function LinkHistory({
                       href={fullUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mono text-base font-semibold text-white underline decoration-white/25 underline-offset-4 transition-colors hover:text-indigo-300 hover:decoration-indigo-400"
+                      className="font-mono text-base font-semibold text-zinc-950 underline decoration-zinc-300 underline-offset-4 transition-colors hover:text-zinc-600 hover:decoration-zinc-600"
                     >
                       {displayUrl}
                     </a>
-                    <span className="inline-flex items-center gap-1.5 font-mono text-sm tabular-nums text-zinc-400">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-sm tabular-nums text-zinc-600">
                       {timeLabel ? <span>{timeLabel}</span> : null}
                       {timeLabel ? <span aria-hidden="true">&middot;</span> : null}
                       <span>
@@ -311,7 +311,7 @@ export function LinkHistory({
                         onClick={() => void handleRefreshStats(item.code)}
                         disabled={isRefreshing}
                         aria-label={`Muat ulang jumlah klik ${displayUrl}`}
-                        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+                        className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 disabled:opacity-50"
                       >
                         <RefreshCw
                           className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
@@ -321,7 +321,7 @@ export function LinkHistory({
                     </span>
 
                     {item.hasPassword ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-medium text-indigo-200">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-700">
                         <Lock className="h-3 w-3" aria-hidden="true" />
                         Sandi
                       </span>
@@ -331,8 +331,8 @@ export function LinkHistory({
                       <span
                         className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                           expiryInfo.expired
-                            ? 'border-amber-500/30 bg-amber-500/15 text-amber-200'
-                            : 'border-white/15 bg-white/5 text-zinc-300'
+                            ? 'border-amber-200 bg-amber-50 text-amber-800'
+                            : 'border-zinc-200 bg-zinc-50 text-zinc-700'
                         }`}
                       >
                         <Clock className="h-3 w-3" aria-hidden="true" />
@@ -341,7 +341,7 @@ export function LinkHistory({
                     ) : null}
                   </div>
                   <p
-                    className={`mt-1 text-sm leading-relaxed text-zinc-400 break-all ${
+                    className={`mt-1 text-sm leading-relaxed text-zinc-600 break-all ${
                       isExpanded ? '' : 'line-clamp-2'
                     }`}
                   >
@@ -351,7 +351,7 @@ export function LinkHistory({
                     <button
                       type="button"
                       onClick={() => toggleExpanded(item.code)}
-                      className="mt-1 inline-flex min-h-10 cursor-pointer items-center text-sm font-medium text-indigo-300 underline decoration-indigo-400/40 underline-offset-4 hover:text-white"
+                      className="mt-1 inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-zinc-800 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950"
                     >
                       {isExpanded ? 'Ringkas tujuan' : 'Lihat tujuan lengkap'}
                     </button>
@@ -363,10 +363,10 @@ export function LinkHistory({
                     type="button"
                     onClick={() => void handleCopy(item)}
                     aria-label={`Salin ${displayUrl}`}
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 text-sm font-medium text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-sm font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-950"
                   >
                     {isCopied ? (
-                      <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                      <Check className="h-4 w-4 text-emerald-800" aria-hidden="true" />
                     ) : (
                       <Copy className="h-4 w-4" aria-hidden="true" />
                     )}
@@ -378,10 +378,10 @@ export function LinkHistory({
                     onClick={() => void handleCopyFull(item)}
                     aria-label={`Salin link lengkap ${displayUrl}`}
                     title="Salin link lengkap dengan https://"
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 text-sm font-medium text-zinc-300 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-950"
                   >
                     {isCopiedFull ? (
-                      <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                      <Check className="h-4 w-4 text-emerald-800" aria-hidden="true" />
                     ) : (
                       <Copy className="h-4 w-4" aria-hidden="true" />
                     )}
@@ -392,7 +392,7 @@ export function LinkHistory({
                     type="button"
                     onClick={() => setQrItem(item)}
                     aria-label={`Lihat kode QR ${displayUrl}`}
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 text-sm font-medium text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-sm font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-950"
                   >
                     <QrCode className="h-4 w-4" aria-hidden="true" />
                     QR
@@ -402,7 +402,7 @@ export function LinkHistory({
                     href={fullUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 text-sm font-medium text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-sm font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-950"
                   >
                     <ExternalLink className="h-4 w-4" aria-hidden="true" />
                     Buka
@@ -412,7 +412,7 @@ export function LinkHistory({
                     type="button"
                     onClick={() => onRemove(item.code)}
                     aria-label={`Hapus ${displayUrl} dari riwayat perangkat ini`}
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 text-sm font-medium text-zinc-300 transition-colors hover:border-rose-500/40 hover:bg-rose-500/15 hover:text-rose-200"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-sm font-medium text-zinc-700 transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     Hapus
@@ -423,7 +423,7 @@ export function LinkHistory({
           })}
         </ul>
 
-        <p className="mt-4 text-sm leading-relaxed text-zinc-400">
+        <p className="mt-4 text-sm leading-relaxed text-zinc-600">
           Riwayat ini hanya tersimpan di browser perangkat Anda dan tidak terhubung ke akun mana
           pun. Menghapus daftar di sini hanya membersihkan tampilan layar Anda, sedangkan link
           pendeknya tetap aktif.
@@ -436,26 +436,26 @@ export function LinkHistory({
           aria-modal="true"
           aria-label={`Kode QR untuk ${formatDisplayShortUrl(resolveShortUrl(qrItem.code, qrItem.shortUrl))}`}
           onClick={() => setQrItem(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-sm"
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#0c0c12] p-6 text-center shadow-2xl"
+            className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3">
-              <p className="truncate font-mono text-sm font-semibold text-white">
+              <p className="truncate font-mono text-sm font-semibold text-zinc-950">
                 {formatDisplayShortUrl(resolveShortUrl(qrItem.code, qrItem.shortUrl))}
               </p>
               <button
                 type="button"
                 onClick={() => setQrItem(null)}
                 aria-label="Tutup pratinjau QR"
-                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 text-zinc-300 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-200 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            <div className="mt-4 flex justify-center rounded-xl border border-white/10 bg-white p-4">
+            <div className="mt-4 flex justify-center rounded-xl border border-zinc-200 bg-white p-4">
               {qrPreviewUrl ? (
                 <img
                   src={qrPreviewUrl}
@@ -480,7 +480,7 @@ export function LinkHistory({
               <button
                 type="button"
                 onClick={() => void handleDownloadQrSvg(qrItem)}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 hover:border-white/30"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-sm font-medium text-zinc-800 hover:border-zinc-400"
               >
                 <FileCode2 className="h-4 w-4" aria-hidden="true" />
                 SVG
@@ -488,7 +488,7 @@ export function LinkHistory({
               <button
                 type="button"
                 onClick={() => void handleCopyQrImage(qrItem)}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-zinc-200 hover:border-white/30"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-4 text-sm font-medium text-zinc-800 hover:border-zinc-400"
               >
                 <ImageIcon className="h-4 w-4" aria-hidden="true" />
                 Salin
