@@ -131,17 +131,17 @@ function App() {
           {/* HERO SECTION — Minimalist White + Floating 3D Ringkas Logo Background */}
           <section
             id="shorten"
-            className="relative flex min-h-[calc(100dvh-4rem)] scroll-mt-20 items-center py-12 sm:py-16"
+            className="relative flex min-h-[calc(100dvh-4rem)] scroll-mt-20 items-center py-10 sm:py-12"
           >
-            <div className="mx-auto w-full max-w-3xl px-5 sm:px-8">
+            <div className="mx-auto w-full max-w-2xl px-5 sm:px-8">
               <div className="text-center">
-                <p className="font-mono text-xs font-semibold tracking-[0.16em] text-zinc-500 uppercase">
+                <p className="font-mono text-xs font-semibold tracking-[0.16em] text-zinc-600 uppercase">
                   rks.biz.id &middot; Pemendek Tautan &amp; QR
                 </p>
 
                 <h1 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.04em] text-zinc-950 sm:text-6xl sm:leading-[1.04]">
-                  Tautan panjang.{' '}
-                  <span className="text-zinc-400">Jadi ringkas.</span>
+                  <span className="block">Tautan panjang.</span>
+                  <span className="block whitespace-nowrap text-zinc-600">Jadi ringkas.</span>
                 </h1>
 
                 <p className="mx-auto mt-3.5 max-w-lg text-sm leading-relaxed text-zinc-600 sm:text-base">
@@ -150,7 +150,7 @@ function App() {
                 </p>
               </div>
 
-              <div className="mt-8 rounded-2xl border border-zinc-200/90 bg-white/85 p-5 shadow-[0_20px_60px_-30px_rgba(9,9,11,0.12)] backdrop-blur-md sm:p-7">
+              <div className="mt-6 rounded-2xl border border-zinc-200/90 bg-white/85 p-5 shadow-[0_20px_60px_-30px_rgba(9,9,11,0.12)] backdrop-blur-md sm:p-6">
                 <ShortenForm
                   onLinkCreated={handleLinkCreated}
                   onClicksUpdated={handleClicksUpdated}
@@ -159,7 +159,7 @@ function App() {
                 />
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-mono text-xs tracking-wider text-zinc-500 uppercase">
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-mono text-xs tracking-wider text-zinc-600 uppercase">
                 <span>Kode Acak 5 Karakter</span>
                 <span aria-hidden="true">&middot;</span>
                 <span>QR PNG &amp; SVG</span>

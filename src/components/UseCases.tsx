@@ -191,10 +191,10 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
     <section id="contoh-pakai" className="scroll-mt-20 border-t border-zinc-200/80 bg-zinc-50/80 py-16 backdrop-blur-sm sm:py-24">
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
         <div
-          className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"
+          className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"
           data-rks-reveal
         >
-          <div className="max-w-xl text-left">
+          <div className="max-w-lg text-left">
             <EyebrowPill label="Contoh Pemakaian" className="mb-4 justify-start" />
             <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-zinc-950 sm:text-4xl sm:leading-[1.15]">
               Rapi dipakai di chat, bio, sampai poster
@@ -208,11 +208,11 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
             id="filterBar"
             role="group"
             aria-label="Filter contoh pemakaian"
-            className="flex justify-start md:justify-end"
+            className="flex min-w-0 justify-start lg:justify-end"
           >
             <div
               ref={trackRef}
-              className="rks-filter-track max-w-full flex-wrap justify-start gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 p-1"
+              className="rks-filter-track max-w-full flex-nowrap justify-start gap-1.5 overflow-x-auto rounded-full border border-zinc-200 bg-zinc-50 p-1"
             >
               <span
                 aria-hidden="true"
@@ -237,11 +237,18 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
                     }}
                     type="button"
                     aria-pressed={isActive}
-                    onClick={() => setActiveFilter(option.key)}
+                    onClick={() => {
+                      setActiveFilter(option.key);
+                      buttonRefs.current[option.key]?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'nearest',
+                        inline: 'nearest',
+                      });
+                    }}
                     className={
                       isActive
-                        ? 'inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm font-semibold text-zinc-950 transition-colors'
-                        : 'inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-950'
+                        ? 'inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3.5 text-sm font-semibold text-zinc-950 transition-colors sm:px-4'
+                        : 'inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3.5 text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-950 sm:px-4'
                     }
                   >
                     {option.label}
