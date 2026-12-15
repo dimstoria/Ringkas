@@ -1,5 +1,5 @@
 import {Check, ExternalLink, FileText, QrCode, Store} from 'lucide-react';
-import {useEffect, useRef, useState} from 'react';
+import {useLayoutEffect, useRef, useState} from 'react';
 import {EyebrowPill} from './EyebrowPill.js';
 
 interface UseCasesProps {
@@ -146,6 +146,7 @@ function ScenarioMockup({id, example}: {id: ScenarioId; example: string}) {
 export function UseCases({onSelectAlias}: UseCasesProps) {
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
   const [indicator, setIndicator] = useState<{x: number; y: number; width: number; height: number} | null>(null);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
   const buttonRefs = useRef<Partial<Record<FilterKey, HTMLButtonElement | null>>>({});
 
@@ -154,7 +155,10 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
       ? USE_CASES
       : USE_CASES.filter((item) => item.group === activeFilter);
 
-  useEffect(() => {
+  // useLayoutEffect (bukan effect pasif) supaya indikator pill langsung
+  // menempel ke chip aktif pada paint yang sama sesudah klik/resize,
+  // tanpa tertinggal ~1-2 detik di layar sempit. Proyek ini client-only.
+  useLayoutEffect(() => {
     let cancelled = false;
 
     function update() {
@@ -168,21 +172,34 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
       });
     }
 
-    update();
-    window.addEventListener('resize', update);
+    function updateScrollHint() {
+      const track = trackRef.current;
+      if (!track || cancelled) return;
+      setCanScrollRight(track.scrollLeft + track.clientWidth < track.scrollWidth - 1);
+    }
+
+    function updateAll() {
+      update();
+      updateScrollHint();
+    }
+
+    updateAll();
+    window.addEventListener('resize', updateAll);
 
     const track = trackRef.current;
     let resizeObserver: ResizeObserver | null = null;
     if (track && typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(update);
+      resizeObserver = new ResizeObserver(updateAll);
       resizeObserver.observe(track);
+      track.addEventListener('scroll', updateScrollHint, {passive: true});
     }
 
-    void document.fonts?.ready.then(update);
+    void document.fonts?.ready.then(updateAll);
 
     return () => {
       cancelled = true;
-      window.removeEventListener('resize', update);
+      window.removeEventListener('resize', updateAll);
+      track?.removeEventListener('scroll', updateScrollHint);
       resizeObserver?.disconnect();
     };
   }, [activeFilter]);
@@ -210,6 +227,7 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
             aria-label="Filter contoh pemakaian"
             className="flex min-w-0 justify-start lg:justify-end"
           >
+            <div className="relative inline-flex min-w-0 max-w-full">
             <div
               ref={trackRef}
               className="rks-filter-track max-w-full flex-nowrap justify-start gap-1.5 overflow-x-auto rounded-full border border-zinc-200 bg-zinc-50 p-1"
@@ -255,6 +273,14 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
                   </button>
                 );
               })}
+            </div>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute top-px right-px bottom-px z-10 w-10 rounded-r-full transition-opacity duration-200 ${
+                canScrollRight ? 'opacity-100' : 'opacity-0'
+              }`}
+              style={{background: 'linear-gradient(to right, rgba(250, 250, 250, 0), #fafafa)'}}
+            />
             </div>
           </div>
         </div>
