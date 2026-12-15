@@ -332,11 +332,16 @@
   transform: translateY(0);
 }
 
-/* Use-case filter sliding active pill */
+/* Use-case filter sliding active pill: satu baris, geser horizontal bila sempit */
 .rks-filter-track {
   position: relative;
   display: inline-flex;
   align-items: center;
+  scrollbar-width: none;
+}
+
+.rks-filter-track::-webkit-scrollbar {
+  display: none;
 }
 
 .rks-filter-indicator {

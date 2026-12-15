@@ -21,8 +21,11 @@ const LOGO_POINTS: readonly [number, number][] = [
   [3, 331],
 ];
 
+type LogoZone = 'left' | 'right' | 'top' | 'bottom';
+
 interface DriftingLogo {
   mesh: THREE.Mesh;
+  zone: LogoZone;
   baseZ: number;
   vx: number;
   vy: number;
@@ -72,6 +75,25 @@ function randRange(min: number, max: number): number {
 
 function randSign(): number {
   return Math.random() < 0.5 ? -1 : 1;
+}
+
+/* Batas gerak per logo: hanya di pinggiran layar, tidak pernah masuk zona
+   tengah tempat teks hero, judul, dan form berada. */
+function zoneBounds(zone: LogoZone, halfW: number, halfH: number, halfSize: number) {
+  // Di layar potret sempit, konten hero hampir selebar layar, jadi pinggiran
+  // yang aman dimulai jauh lebih ke tepi daripada di layar lebar.
+  const aspect = halfW / Math.max(halfH, 0.001);
+  const inner = (aspect < 0.8 ? 0.85 : aspect < 1.4 ? 0.68 : 0.55) * halfW;
+  switch (zone) {
+    case 'left':
+      return {xMin: -halfW + halfSize, xMax: -inner, yMin: -halfH * 0.85, yMax: halfH * 0.85};
+    case 'right':
+      return {xMin: inner, xMax: halfW - halfSize, yMin: -halfH * 0.85, yMax: halfH * 0.85};
+    case 'top':
+      return {xMin: -halfW * 0.75, xMax: halfW * 0.75, yMin: halfH * 0.62, yMax: halfH - halfSize * 0.5};
+    case 'bottom':
+      return {xMin: -halfW * 0.75, xMax: halfW * 0.75, yMin: -halfH + halfSize * 0.5, yMax: -halfH * 0.62};
+  }
 }
 
 export default function LogoBackground3D() {
@@ -130,54 +152,54 @@ export default function LogoBackground3D() {
 
     const geometry = createLogoGeometry();
 
+    // Material sangat terang dan semi-transparan: ornamen hanya bayangan tipis
+    // di pinggiran, tidak pernah menjadi elemen kontras di belakang teks.
     const porcelainMat = new THREE.MeshPhysicalMaterial({
-      color: 0xf4f4f6,
-      roughness: 0.28,
-      metalness: 0.04,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.22,
+      color: 0xf8f8fa,
+      roughness: 0.35,
+      metalness: 0.02,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.3,
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
     });
 
     const silverMat = new THREE.MeshPhysicalMaterial({
-      color: 0xd4d4d8,
-      roughness: 0.24,
-      metalness: 0.32,
-      clearcoat: 0.5,
-      clearcoatRoughness: 0.2,
+      color: 0xe7e7ea,
+      roughness: 0.3,
+      metalness: 0.18,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.28,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
     });
 
-    const obsidianMat = new THREE.MeshPhysicalMaterial({
-      color: 0x18181b,
-      roughness: 0.28,
-      metalness: 0.16,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.2,
-    });
-
-    const logoCount = 16;
     const logos: DriftingLogo[] = [];
     const fovRad = THREE.MathUtils.degToRad(camera.fov);
     const isMobile = initW < 640;
-    const scaleFactor = isMobile ? 0.72 : 1;
+    const logoCount = isMobile ? 5 : 7;
+    const scaleFactor = isMobile ? 0.6 : 1;
+    // Hanya pinggir kiri/kanan: zona atas/bawah dihapus agar tidak ada serpihan
+    // ornamen yang lewat dekat eyebrow/judul hero di tengah layar.
+    const zones: readonly LogoZone[] = ['left', 'right', 'left', 'right'];
 
     for (let i = 0; i < logoCount; i += 1) {
-      const isObsidian = i === 14 || i === 15;
-      const isSilver = !isObsidian && i % 4 === 0;
-      const mat = isObsidian ? obsidianMat : isSilver ? silverMat : porcelainMat;
+      const zone = zones[i % zones.length];
+      const isSilver = i % 3 === 0;
+      const mat = isSilver ? silverMat : porcelainMat;
 
       const mesh = new THREE.Mesh(geometry, mat);
-      const z = isObsidian ? randRange(-4.5, -1.5) : randRange(-5.5, 2.5);
+      const z = randRange(-5.5, -1);
       const dist = camera.position.z - z;
       const halfH = Math.tan(fovRad / 2) * dist;
       const halfW = halfH * (initW / initH);
 
-      // Keep obsidian accents near outer columns so central white space stays calm
-      const x = isObsidian
-        ? (i === 14 ? -1 : 1) * randRange(halfW * 0.45, halfW * 0.95)
-        : randRange(-halfW * 0.95, halfW * 0.95);
-      const y = randRange(-halfH * 0.9, halfH * 0.9);
-
-      const s = (isObsidian ? randRange(0.55, 0.85) : randRange(0.62, 1.32)) * scaleFactor;
+      const s = randRange(0.34, 0.62) * scaleFactor;
+      const bounds = zoneBounds(zone, halfW, halfH, s * 0.55);
+      const x = randRange(bounds.xMin, bounds.xMax);
+      const y = randRange(bounds.yMin, bounds.yMax);
       mesh.position.set(x, y, z);
       mesh.scale.setScalar(s);
       mesh.rotation.set(
@@ -190,9 +212,10 @@ export default function LogoBackground3D() {
 
       logos.push({
         mesh,
+        zone,
         baseZ: z,
-        vx: randSign() * randRange(0.16, 0.44),
-        vy: randSign() * randRange(0.14, 0.4),
+        vx: randSign() * randRange(0.08, 0.22),
+        vy: randSign() * randRange(0.07, 0.2),
         vz: randSign() * randRange(0.05, 0.16),
         vrx: randSign() * randRange(0.08, 0.24),
         vry: randSign() * randRange(0.1, 0.28),
@@ -272,17 +295,18 @@ export default function LogoBackground3D() {
           mesh.rotation.y += item.vry * dt;
           mesh.rotation.z += item.vrz * dt;
 
-          // Smooth wrap-around at frustum edges for this logo's depth
+          // Wrap di dalam zona pinggiran logo ini saja, supaya drift tidak
+          // pernah membawa ornamen masuk ke zona tengah teks/form.
           const dist = camera.position.z - mesh.position.z;
-          const margin = 1.65 * mesh.scale.x;
-          const boundH = Math.tan(fovRad / 2) * dist + margin;
-          const boundW = Math.tan(fovRad / 2) * dist * currentAspect + margin;
+          const halfHAtZ = Math.tan(fovRad / 2) * dist;
+          const halfWAtZ = halfHAtZ * currentAspect;
+          const zone = zoneBounds(item.zone, halfWAtZ, halfHAtZ, mesh.scale.x * 0.55);
 
-          if (mesh.position.x > boundW) mesh.position.x = -boundW;
-          else if (mesh.position.x < -boundW) mesh.position.x = boundW;
+          if (mesh.position.x > zone.xMax) mesh.position.x = zone.xMin;
+          else if (mesh.position.x < zone.xMin) mesh.position.x = zone.xMax;
 
-          if (mesh.position.y > boundH) mesh.position.y = -boundH;
-          else if (mesh.position.y < -boundH) mesh.position.y = boundH;
+          if (mesh.position.y > zone.yMax) mesh.position.y = zone.yMin;
+          else if (mesh.position.y < zone.yMin) mesh.position.y = zone.yMax;
         }
 
         renderer.render(scene, camera);
@@ -302,7 +326,6 @@ export default function LogoBackground3D() {
       geometry.dispose();
       porcelainMat.dispose();
       silverMat.dispose();
-      obsidianMat.dispose();
       renderer.dispose();
     };
   }, []);

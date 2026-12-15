@@ -1,5 +1,5 @@
 import {Check, ExternalLink, FileText, QrCode, Store} from 'lucide-react';
-import {useEffect, useRef, useState} from 'react';
+import {useLayoutEffect, useRef, useState} from 'react';
 import {EyebrowPill} from './EyebrowPill.js';
 
 interface UseCasesProps {
@@ -146,6 +146,7 @@ function ScenarioMockup({id, example}: {id: ScenarioId; example: string}) {
 export function UseCases({onSelectAlias}: UseCasesProps) {
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
   const [indicator, setIndicator] = useState<{x: number; y: number; width: number; height: number} | null>(null);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
   const buttonRefs = useRef<Partial<Record<FilterKey, HTMLButtonElement | null>>>({});
 
@@ -154,7 +155,10 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
       ? USE_CASES
       : USE_CASES.filter((item) => item.group === activeFilter);
 
-  useEffect(() => {
+  // useLayoutEffect (bukan effect pasif) supaya indikator pill langsung
+  // menempel ke chip aktif pada paint yang sama sesudah klik/resize,
+  // tanpa tertinggal ~1-2 detik di layar sempit. Proyek ini client-only.
+  useLayoutEffect(() => {
     let cancelled = false;
 
     function update() {
@@ -168,21 +172,34 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
       });
     }
 
-    update();
-    window.addEventListener('resize', update);
+    function updateScrollHint() {
+      const track = trackRef.current;
+      if (!track || cancelled) return;
+      setCanScrollRight(track.scrollLeft + track.clientWidth < track.scrollWidth - 1);
+    }
+
+    function updateAll() {
+      update();
+      updateScrollHint();
+    }
+
+    updateAll();
+    window.addEventListener('resize', updateAll);
 
     const track = trackRef.current;
     let resizeObserver: ResizeObserver | null = null;
     if (track && typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(update);
+      resizeObserver = new ResizeObserver(updateAll);
       resizeObserver.observe(track);
+      track.addEventListener('scroll', updateScrollHint, {passive: true});
     }
 
-    void document.fonts?.ready.then(update);
+    void document.fonts?.ready.then(updateAll);
 
     return () => {
       cancelled = true;
-      window.removeEventListener('resize', update);
+      window.removeEventListener('resize', updateAll);
+      track?.removeEventListener('scroll', updateScrollHint);
       resizeObserver?.disconnect();
     };
   }, [activeFilter]);
@@ -191,10 +208,10 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
     <section id="contoh-pakai" className="scroll-mt-20 border-t border-zinc-200/80 bg-zinc-50/80 py-16 backdrop-blur-sm sm:py-24">
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
         <div
-          className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"
+          className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"
           data-rks-reveal
         >
-          <div className="max-w-xl text-left">
+          <div className="max-w-lg text-left">
             <EyebrowPill label="Contoh Pemakaian" className="mb-4 justify-start" />
             <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-zinc-950 sm:text-4xl sm:leading-[1.15]">
               Rapi dipakai di chat, bio, sampai poster
@@ -208,11 +225,12 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
             id="filterBar"
             role="group"
             aria-label="Filter contoh pemakaian"
-            className="flex justify-start md:justify-end"
+            className="flex min-w-0 justify-start lg:justify-end"
           >
+            <div className="relative inline-flex min-w-0 max-w-full">
             <div
               ref={trackRef}
-              className="rks-filter-track max-w-full flex-wrap justify-start gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 p-1"
+              className="rks-filter-track max-w-full flex-nowrap justify-start gap-1.5 overflow-x-auto rounded-full border border-zinc-200 bg-zinc-50 p-1"
             >
               <span
                 aria-hidden="true"
@@ -237,17 +255,32 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
                     }}
                     type="button"
                     aria-pressed={isActive}
-                    onClick={() => setActiveFilter(option.key)}
+                    onClick={() => {
+                      setActiveFilter(option.key);
+                      buttonRefs.current[option.key]?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'nearest',
+                        inline: 'nearest',
+                      });
+                    }}
                     className={
                       isActive
-                        ? 'inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm font-semibold text-zinc-950 transition-colors'
-                        : 'inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-950'
+                        ? 'inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3.5 text-sm font-semibold text-zinc-950 transition-colors sm:px-4'
+                        : 'inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3.5 text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-950 sm:px-4'
                     }
                   >
                     {option.label}
                   </button>
                 );
               })}
+            </div>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute top-px right-px bottom-px z-10 w-10 rounded-r-full transition-opacity duration-200 ${
+                canScrollRight ? 'opacity-100' : 'opacity-0'
+              }`}
+              style={{background: 'linear-gradient(to right, rgba(250, 250, 250, 0), #fafafa)'}}
+            />
             </div>
           </div>
         </div>
