@@ -112,3 +112,9 @@ Salin `.env.example` dan atur variabel berikut di Vercel (**Settings > Environme
 ## Deploy (Vercel)
 
 Deployment otomatis berjalan setiap kali ada push ke branch `main` melalui integrasi GitHub–Vercel dan konfigurasi di `vercel.json`.
+
+---
+
+## Lisensi
+
+Proyek ini dirilis di bawah lisensi [MIT](LICENSE).
