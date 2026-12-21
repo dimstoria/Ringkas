@@ -1,12 +1,36 @@
-<p align="left">
-  <img src="public/logo-ringkas-lockup.svg" alt="Ringkas" height="36" />
+<div align="center">
+
+<img src="public/favicon.svg" alt="Ringkas icon" width="96" height="96" />
+
+# Ringkas
+
+<p>
+  <strong>Pemendek tautan (<em>URL shortener</em>) &amp; QR Code Studio modern — cepat, ringan, dan gratis.</strong><br />
+  <sub>Tempel URL panjang, atur alias, masa berlaku, kata sandi, atau UTM, lalu bagikan atau unduh QR siap cetak tanpa daftar akun.</sub>
 </p>
 
-# Ringkas (`rks.biz.id`)
+<p>
+  <a href="https://github.com/dimstoria/Ringkas/actions/workflows/ci.yml"><img src="https://github.com/dimstoria/Ringkas/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://rks.biz.id"><img src="https://img.shields.io/badge/live-rks.biz.id-2563eb.svg" alt="Live rks.biz.id" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981.svg" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/TypeScript-React%2019-3178c6.svg" alt="TypeScript React 19" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Vercel-0f172a.svg" alt="PostgreSQL Vercel" />
+  <img src="https://img.shields.io/badge/Extension-v1.3.0-8b5cf6.svg" alt="Extension v1.3.0" />
+</p>
 
-Pemendek tautan (*URL shortener*) dan pembuat kode QR modern yang ringan, gratis, dan tanpa perlu daftar akun. Tempel tautan panjang, atur alias/masa berlaku/kata sandi/UTM bila perlu, lalu bagikan atau unduh kode QR siap cetak dalam hitungan detik.
+<p>
+  <a href="https://rks.biz.id"><strong>🌐 Buka rks.biz.id</strong></a><br />
+  <a href="#fitur-utama">Fitur</a> ·
+  <a href="#tech-stack">Tech Stack</a> ·
+  <a href="#struktur-proyek">Struktur</a> ·
+  <a href="#menjalankan-di-lokal">Lokal</a> ·
+  <a href="#api-endpoints">API</a> ·
+  <a href="#environment-variables">Environment</a> ·
+  <a href="#deploy-vercel">Deploy</a> ·
+  <a href="#lisensi">Lisensi</a>
+</p>
 
-**Live:** [https://rks.biz.id](https://rks.biz.id)
+</div>
 
 ---
 
@@ -117,4 +141,4 @@ Deployment otomatis berjalan setiap kali ada push ke branch `main` melalui integ
 
 ## Lisensi
 
-Proyek ini dirilis di bawah lisensi [MIT](LICENSE).
+Seluruh kode sumber proyek ini dirilis di bawah [MIT License](LICENSE) — Copyright © 2026 DmsLabs.
