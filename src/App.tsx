@@ -1,19 +1,14 @@
-import {useEffect, useRef, useState} from 'react';
-import {FaqSection} from './components/FaqSection.js';
-import {FeatureOrbit} from './components/FeatureOrbit.js';
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {CatStage} from './components/CatStage.js';
+import {Examples} from './components/Examples.js';
 import {Footer} from './components/Footer.js';
 import {Header} from './components/Header.js';
-import {HowItWorks} from './components/HowItWorks.js';
-import {InfoPanel} from './components/InfoPanel.js';
+import {Help} from './components/Help.js';
 import {LinkHistory} from './components/LinkHistory.js';
-import {
-  ShortenForm,
-  type FormOption,
-  type OptionRequest,
-  type PrefillAliasRequest,
-} from './components/ShortenForm.js';
-import {StatsCheckerModal} from './components/StatsCheckerModal.js';
-import {UseCases} from './components/UseCases.js';
+import {ShortenForm, type PrefillAliasRequest} from './components/ShortenForm.js';
+import {StatsChecker} from './components/StatsChecker.js';
+import {View} from './components/View.js';
+import {getCatReaction, type FormActivity, type StatsActivity} from './lib/cat-mood.js';
 import {
   loadHistory,
   removeHistoryItem,
@@ -22,196 +17,143 @@ import {
   upsertHistoryItem,
   type HistoryItem,
 } from './lib/history.js';
-import {formatDisplayShortUrl, getCurrentOrigin} from './lib/links.js';
-
-const PANELS = ['cara-kerja', 'contoh-pakai', 'faq', 'riwayat', 'statistik'] as const;
-type Panel = (typeof PANELS)[number];
-
-function readPanelFromHash(): Panel | null {
-  const hash = window.location.hash.slice(1);
-  return PANELS.find((panel) => panel === hash) ?? null;
-}
+import {VIEW_HASH, viewFromHash, type View as ViewName} from './lib/views.js';
 
 function App() {
+  const [view, setView] = useState<ViewName>(() => viewFromHash(window.location.hash) ?? 'buat');
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
   const [prefillAlias, setPrefillAlias] = useState<PrefillAliasRequest | null>(null);
   const [newLinkNonce, setNewLinkNonce] = useState(0);
-  const [optionRequest, setOptionRequest] = useState<OptionRequest | null>(null);
-  const [panel, setPanel] = useState<Panel | null>(readPanelFromHash);
-  const panelTriggerRef = useRef<HTMLElement | null>(null);
+  const [formActivity, setFormActivity] = useState<FormActivity>('idle');
+  const [statsActivity, setStatsActivity] = useState<StatsActivity>('idle');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | undefined>(undefined);
+
+  const cat = getCatReaction({
+    view,
+    form: formActivity,
+    stats: statsActivity,
+    historyCount: history.length,
+  });
 
   useEffect(() => {
     saveHistory(history);
   }, [history]);
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
+  useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
 
   useEffect(() => {
     function onHashChange() {
-      const next = readPanelFromHash();
-      if (next && document.activeElement instanceof HTMLElement) {
-        panelTriggerRef.current = document.activeElement;
-      }
-      setPanel(next);
+      const next = viewFromHash(window.location.hash);
+      if (next) setView(next);
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  function closePanel() {
-    // Hash dibuang supaya panel yang sama bisa dibuka lagi lewat tautan yang sama.
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    setPanel(null);
-    const trigger = panelTriggerRef.current;
-    panelTriggerRef.current = null;
-    window.setTimeout(() => trigger?.focus({preventScroll: true}), 0);
-  }
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
 
-  function showToast(message: string) {
+  const showToast = useCallback((message: string) => {
     setToastMessage(message);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastMessage(null);
-    }, 3000);
-  }
+    window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToastMessage(null), 3000);
+  }, []);
 
-  function handleLinkCreated(item: HistoryItem) {
-    setHistory((prev) => upsertHistoryItem(prev, item));
-  }
-
-  function handleRemoveHistory(code: string) {
-    setHistory((prev) => removeHistoryItem(prev, code));
-  }
-
-  function handleClearHistory() {
-    setHistory([]);
-    showToast('Riwayat lokal dibersihkan.');
-  }
-
-  function handleClicksUpdated(code: string, clicks: number) {
+  const handleClicksUpdated = useCallback((code: string, clicks: number) => {
     setHistory((prev) => updateHistoryClicks(prev, code, clicks));
-  }
-
-  function handleNewLink() {
-    setNewLinkNonce((prev) => prev + 1);
-  }
+  }, []);
 
   function handleSelectAlias(alias: string) {
-    panelTriggerRef.current = null;
-    closePanel();
     setPrefillAlias({value: alias, nonce: Date.now()});
-    const displayOrigin = formatDisplayShortUrl(getCurrentOrigin());
-    showToast(`Alias ${displayOrigin}/${alias} siap dicoba. Tempel URL tujuanmu.`);
+    window.location.hash = VIEW_HASH.buat;
+    showToast(`Alias ${alias} sudah diisi. Sekarang tempel link tujuanmu.`);
   }
 
-  function handleSelectOption(option: FormOption) {
-    setOptionRequest({option, nonce: Date.now()});
-  }
+  const done = formActivity === 'done';
 
   return (
-    <div className="text-zinc-950">
-      <div
-        inert={panel !== null}
-        className="flex min-h-dvh flex-col bg-linear-to-b from-zinc-100 to-white"
+    <div className="rks-page">
+      <a
+        href="#main-content"
+        className="btn btn-ink sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
       >
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-full focus:bg-zinc-950 focus:px-4 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
+        Langsung ke isi utama
+      </a>
+      <div aria-hidden="true" className="rks-floor" />
+      <div data-cat-spot aria-hidden="true" className="rks-spot-room" />
+
+      <Header view={view} onNewLink={() => setNewLinkNonce((prev) => prev + 1)} />
+
+      <main id="main-content" tabIndex={-1} className="rks-main focus:outline-none">
+        <View
+          active={view === 'buat'}
+          main
+          title={done ? 'Jadi ringkas.' : 'Tautan panjang, jadi ringkas.'}
+          lead={done ? null : 'Gratis, tanpa daftar, lengkap dengan QR.'}
         >
-          Langsung ke isi utama
-        </a>
-
-        <Header onNewLink={handleNewLink} />
-
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="relative flex flex-1 flex-col overflow-clip focus:outline-none"
-        >
-          <section
-            id="shorten"
-            className="relative z-10 mx-auto w-full max-w-[90rem] px-5 pt-5 pb-7 sm:px-8 lg:pointer-events-none lg:my-auto lg:py-8"
-          >
-            <div className="mx-auto max-w-[600px] lg:pointer-events-auto lg:mx-0 lg:w-[46vw]">
-              <p className="hidden font-mono text-xs font-semibold tracking-[0.16em] text-zinc-600 uppercase sm:block">
-                rks.biz.id &middot; Pemendek Tautan &amp; QR
-              </p>
-
-              <h1 className="font-display text-[2.6rem] leading-[1.06] font-extrabold tracking-[-0.04em] text-zinc-950 sm:mt-3 sm:text-6xl lg:text-[clamp(3rem,4.7vw,4.25rem)]">
-                <span className="block whitespace-nowrap">Tautan panjang.</span>
-                <span className="block whitespace-nowrap text-zinc-600">Jadi ringkas.</span>
-              </h1>
-
-              <p className="mt-3 max-w-md text-sm leading-relaxed text-zinc-600 sm:text-base">
-                Buat tautan pendek rks.biz.id lengkap dengan QR, masa berlaku, dan kata sandi.
-                Gratis, tanpa daftar akun.
-              </p>
-
-              <ShortenForm
-                onLinkCreated={handleLinkCreated}
-                onClicksUpdated={handleClicksUpdated}
-                prefillAlias={prefillAlias}
-                optionRequest={optionRequest}
-                newLinkNonce={newLinkNonce}
-                onNotify={showToast}
-              />
-            </div>
-          </section>
-
-          <FeatureOrbit held={panel !== null} onSelectOption={handleSelectOption} />
-        </main>
-
-        <Footer />
-      </div>
-
-      <InfoPanel open={panel === 'riwayat'} title="Riwayat" onClose={closePanel}>
-        {panel === 'riwayat' ? (
-          <LinkHistory
-            items={history}
-            onRemove={handleRemoveHistory}
-            onClear={handleClearHistory}
+          <ShortenForm
+            onLinkCreated={(item) => setHistory((prev) => upsertHistoryItem(prev, item))}
             onClicksUpdated={handleClicksUpdated}
+            prefillAlias={prefillAlias}
+            newLinkNonce={newLinkNonce}
             onNotify={showToast}
+            onActivity={setFormActivity}
           />
-        ) : null}
-      </InfoPanel>
-      <InfoPanel open={panel === 'cara-kerja'} title="Cara kerja" onClose={closePanel}>
-        <HowItWorks />
-      </InfoPanel>
-      <InfoPanel open={panel === 'contoh-pakai'} title="Contoh pakai" onClose={closePanel}>
-        <UseCases onSelectAlias={handleSelectAlias} />
-      </InfoPanel>
-      <InfoPanel open={panel === 'faq'} title="Tanya jawab" onClose={closePanel}>
-        <FaqSection />
-      </InfoPanel>
+        </View>
 
-      <StatsCheckerModal
-        open={panel === 'statistik'}
-        onClose={closePanel}
-        history={history}
-        onNotify={showToast}
-        onClicksUpdated={handleClicksUpdated}
-      />
+        <View
+          active={view === 'contoh'}
+          title="Buat apa, ya?"
+          lead="Pilih satu, aliasnya langsung terisi."
+        >
+          <Examples onSelectAlias={handleSelectAlias} />
+        </View>
 
-      {/* TOAST NOTIFICATION */}
-      <div
-        role="status"
-        aria-live="polite"
-        className={`pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-xl bg-zinc-950 px-4 py-3 text-sm leading-snug text-white shadow-xl transition duration-200 sm:inset-x-auto sm:right-6 sm:bottom-6 ${
-          toastMessage ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
-        }`}
-      >
-        <span className="line-clamp-2">{toastMessage ?? ''}</span>
+        <View
+          active={view === 'riwayat'}
+          title="Riwayat"
+          lead="Hanya tersimpan di browser ini."
+        >
+          {view === 'riwayat' ? (
+            <LinkHistory
+              items={history}
+              onRemove={(code) => setHistory((prev) => removeHistoryItem(prev, code))}
+              onClear={() => {
+                setHistory([]);
+                showToast('Riwayat dikosongkan.');
+              }}
+              onClicksUpdated={handleClicksUpdated}
+              onNotify={showToast}
+            />
+          ) : null}
+        </View>
+
+        <View
+          active={view === 'statistik'}
+          title="Berapa yang klik?"
+          lead="Bisa untuk semua link rks.biz.id."
+        >
+          <StatsChecker
+            history={history}
+            onNotify={showToast}
+            onClicksUpdated={handleClicksUpdated}
+            onActivity={setStatsActivity}
+          />
+        </View>
+
+        <View active={view === 'bantuan'} title="Cara pakainya">
+          <Help />
+        </View>
+      </main>
+
+      <Footer />
+
+      <CatStage mood={cat.mood} say={cat.say} view={view} />
+
+      <div role="status" aria-live="polite" className={`rks-toast ${toastMessage ? 'is-open' : ''}`}>
+        {toastMessage ?? ''}
       </div>
     </div>
   );

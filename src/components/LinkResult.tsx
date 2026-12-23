@@ -1,21 +1,15 @@
 import {
   Check,
   ChevronDown,
-  Clock,
   Copy,
   Download,
   ExternalLink,
   FileCode2,
   Frame,
   Image as ImageIcon,
-  Lock,
-  Maximize2,
-  Plus,
   RefreshCw,
-  X,
 } from 'lucide-react';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
-import {createPortal} from 'react-dom';
 import {fetchLinkStats} from '../lib/api.js';
 import type {HistoryItem} from '../lib/history.js';
 import {
@@ -46,21 +40,10 @@ interface LinkResultProps {
   onNotify?: (message: string) => void;
 }
 
-const SECONDARY_BUTTON =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-60';
-
-function optionClass(selected: boolean): string {
-  return `inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition ${
-    selected
-      ? 'border-zinc-900 bg-zinc-100 text-zinc-950'
-      : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400'
-  }`;
-}
-
 function OptionRow({label, children}: {label: string; children: ReactNode}) {
   return (
-    <div role="group" aria-label={label} className="grid gap-2 @lg:grid-cols-[92px_1fr]">
-      <span aria-hidden="true" className="text-sm font-medium text-zinc-600 @lg:pt-3">
+    <div role="group" aria-label={label} className="grid gap-2 sm:grid-cols-[88px_1fr]">
+      <span aria-hidden="true" className="text-sm text-soft sm:pt-3">
         {label}
       </span>
       <div className="flex flex-wrap gap-2">{children}</div>
@@ -75,7 +58,6 @@ export function LinkResult({link, onCreateAnother, onClicksUpdated, onNotify}: L
   const [copied, setCopied] = useState(false);
   const [customizing, setCustomizing] = useState(false);
 
-  const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [downloadingQr, setDownloadingQr] = useState(false);
   const [qrPrefs, setQrPrefs] = useState<QrPreferences>(() => loadQrPreferences());
@@ -83,14 +65,11 @@ export function LinkResult({link, onCreateAnother, onClicksUpdated, onNotify}: L
   const [qrWithFrame, setQrWithFrame] = useState(false);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const qrTriggerRef = useRef<HTMLButtonElement>(null);
-  const qrCloseBtnRef = useRef<HTMLButtonElement>(null);
 
   const fullShortUrl = formatFullShortUrl(resolveShortUrl(link.code, link.shortUrl));
   const displayShortUrl = formatDisplayShortUrl(fullShortUrl);
   const expiry = formatExpiryLabelId(link.expiresAt);
   const isLongDestination = link.originalUrl.length > 48;
-  const showCheckerboard = qrPrefs.transparent && !qrWithFrame;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -102,7 +81,7 @@ export function LinkResult({link, onCreateAnother, onClicksUpdated, onNotify}: L
 
   useEffect(() => {
     let cancelled = false;
-    void generateQrDataUrl(fullShortUrl, 288, {
+    void generateQrDataUrl(fullShortUrl, 440, {
       preset: qrPrefs.preset,
       transparent: qrPrefs.transparent,
       withLogo: qrPrefs.withLogo,
@@ -129,21 +108,6 @@ export function LinkResult({link, onCreateAnother, onClicksUpdated, onNotify}: L
     customQrColor,
     qrWithFrame,
   ]);
-
-  function closeQrModal() {
-    setQrModalOpen(false);
-    qrTriggerRef.current?.focus();
-  }
-
-  useEffect(() => {
-    if (!qrModalOpen) return;
-    qrCloseBtnRef.current?.focus();
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') closeQrModal();
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [qrModalOpen]);
 
   async function refreshStats() {
     setRefreshingStats(true);
@@ -202,51 +166,22 @@ export function LinkResult({link, onCreateAnother, onClicksUpdated, onNotify}: L
   }
 
   return (
-    <div className="rks-result-enter @container text-left">
-      <div className="flex items-center justify-between gap-3">
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="flex scroll-mt-24 items-center gap-2 text-sm font-semibold text-accent focus:outline-none"
-        >
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
-            <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
-          </span>
-          Link siap dibagikan
-        </h2>
-        <div className="flex items-center text-sm tabular-nums text-zinc-600">
-          <span>{clicks} klik</span>
-          <button
-            type="button"
-            onClick={() => void refreshStats()}
-            disabled={refreshingStats}
-            aria-label={`Muat ulang jumlah klik untuk ${displayShortUrl}`}
-            className="-mr-3 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:text-zinc-950 disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${refreshingStats ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-      </div>
-
-      <div className="mt-2 flex flex-col gap-5 @lg:flex-row @lg:items-start @lg:gap-6">
+    <div className="rks-enter p-5 sm:p-7">
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
         <div className="min-w-0 flex-1">
-          <a
-            href={fullShortUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block break-all font-mono text-xl font-semibold text-zinc-950 underline decoration-zinc-300 underline-offset-4 transition-colors hover:decoration-zinc-950 @lg:text-2xl"
-          >
-            {displayShortUrl}
-          </a>
+          <h2 ref={headingRef} tabIndex={-1} className="focus:outline-none">
+            <span className="sr-only">Link siap dibagikan: </span>
+            <a
+              href={fullShortUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-display text-3xl leading-[1.05] font-extrabold tracking-[-0.03em] break-all decoration-2 underline-offset-4 hover:underline sm:text-[2.5rem]"
+            >
+              {displayShortUrl}
+            </a>
+          </h2>
 
-          <p
-            className={`mt-2 text-sm leading-relaxed break-all text-zinc-600 ${
-              expandedDestination ? '' : 'line-clamp-1'
-            }`}
-          >
+          <p className={`mt-3 text-soft ${expandedDestination ? 'break-all' : 'truncate'}`}>
             <span className="sr-only">Tujuan: </span>
             {link.originalUrl}
           </p>
@@ -255,123 +190,91 @@ export function LinkResult({link, onCreateAnother, onClicksUpdated, onNotify}: L
               type="button"
               aria-expanded={expandedDestination}
               onClick={() => setExpandedDestination((prev) => !prev)}
-              className="inline-flex min-h-9 cursor-pointer items-center text-sm font-medium text-zinc-800 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950"
+              className="inline-flex min-h-9 cursor-pointer items-center text-sm font-semibold underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
             >
-              {expandedDestination ? 'Ringkas tujuan' : 'Lihat tujuan lengkap'}
+              {expandedDestination ? 'Persingkat' : 'Lihat tujuan lengkap'}
             </button>
           ) : null}
 
-          {link.hasPassword || expiry ? (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {link.hasPassword ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-800">
-                  <Lock className="h-3 w-3" aria-hidden="true" />
-                  Dilindungi sandi
-                </span>
-              ) : null}
-              {expiry ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-800">
-                  <Clock className="h-3 w-3" aria-hidden="true" />
-                  {expiry.label}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void refreshStats()}
+              disabled={refreshingStats}
+              aria-label={`${clicks} klik. Perbarui jumlah klik`}
+              className="tag cursor-pointer bg-cream tabular-nums hover:bg-sun"
+            >
+              {clicks} klik
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${refreshingStats ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+            {link.hasPassword ? <span className="tag bg-cream">Pakai sandi</span> : null}
+            {expiry ? <span className="tag bg-cream">{expiry.label}</span> : null}
+          </div>
 
           <button
             type="button"
             onClick={() => void handleCopy()}
             aria-label={`Salin ${fullShortUrl}`}
-            className="btn-accent mt-4 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 px-5 text-base"
+            className="btn btn-ink mt-6 min-h-16 w-full text-lg"
           >
-            {copied ? (
-              <Check className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <Copy className="h-5 w-5" aria-hidden="true" />
-            )}
+            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
             <span aria-live="polite">{copied ? 'Tersalin' : 'Salin link'}</span>
           </button>
-
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <a
-              href={fullShortUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={SECONDARY_BUTTON}
-            >
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              Buka
-            </a>
             <button
               type="button"
               onClick={() => void handleDownloadQr('png')}
               disabled={downloadingQr}
-              className={SECONDARY_BUTTON}
+              className="btn btn-cream min-h-13"
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
+              <Download aria-hidden="true" />
               Unduh QR
             </button>
+            <a
+              href={fullShortUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-cream min-h-13"
+            >
+              <ExternalLink aria-hidden="true" />
+              Buka
+            </a>
           </div>
         </div>
 
-        <button
-          ref={qrTriggerRef}
-          type="button"
-          onClick={() => qrDataUrl && setQrModalOpen(true)}
-          aria-label={`Perbesar kode QR untuk ${displayShortUrl}`}
-          className="group flex shrink-0 cursor-pointer flex-col items-center self-center rounded-2xl border border-zinc-200 bg-white p-2.5 transition hover:border-zinc-400 @lg:self-start"
+        <div
+          className={`flex h-56 w-56 shrink-0 items-center justify-center self-center rounded-[20px] border border-line p-2 sm:self-start ${
+            qrPrefs.transparent && !qrWithFrame ? 'rks-checker' : ''
+          }`}
         >
-          <span
-            className="flex h-40 w-40 items-center justify-center rounded-xl"
-            style={
-              showCheckerboard
-                ? {
-                    backgroundImage:
-                      'conic-gradient(#e4e4e7 25%, #FFFFFF 0 50%, #e4e4e7 0 75%, #FFFFFF 0)',
-                    backgroundSize: '16px 16px',
-                  }
-                : undefined
-            }
-          >
-            {qrDataUrl ? (
-              <img
-                src={qrDataUrl}
-                alt={`Kode QR untuk ${displayShortUrl}`}
-                width={152}
-                height={152}
-                className="max-h-[152px] max-w-[152px] object-contain"
-              />
-            ) : (
-              <span className="text-xs text-zinc-600">Memuat QR...</span>
-            )}
-          </span>
-          <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-zinc-600 group-hover:text-zinc-950">
-            <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Perbesar
-          </span>
-        </button>
+          {qrDataUrl ? (
+            <img
+              src={qrDataUrl}
+              alt={`Kode QR untuk ${displayShortUrl}`}
+              className="h-full w-full object-contain"
+            />
+          ) : null}
+        </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 border-t border-zinc-200 pt-2 @lg:-mb-2">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
         <button
           type="button"
           aria-expanded={customizing}
           aria-controls="qr-options"
           onClick={() => setCustomizing((prev) => !prev)}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-medium text-zinc-700 transition hover:text-zinc-950"
+          className="btn -ml-3 px-3 hover:bg-cream"
         >
-          Sesuaikan QR
+          Ubah tampilan QR
           <ChevronDown
-            className={`h-4 w-4 transition-transform ${customizing ? 'rotate-180' : ''}`}
+            className={`transition-transform ${customizing ? 'rotate-180' : ''}`}
             aria-hidden="true"
           />
         </button>
-        <button
-          type="button"
-          onClick={onCreateAnother}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-zinc-950 transition hover:text-zinc-600"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
+        <button type="button" onClick={onCreateAnother} className="btn -mr-3 px-3 hover:bg-cream">
           Buat link lain
         </button>
       </div>
@@ -382,40 +285,37 @@ export function LinkResult({link, onCreateAnother, onClicksUpdated, onNotify}: L
         aria-hidden={!customizing}
         inert={!customizing}
       >
-        <div className="rks-collapse-inner -mx-1 px-1">
-          <div className="space-y-4 pt-3 pb-1 @lg:pb-3">
+        <div className="overflow-hidden">
+          <div className="mt-3 space-y-4 rounded-[20px] bg-cream p-4">
             <OptionRow label="Warna">
-              {QR_PRESETS.map((preset) => {
-                const selected = !customQrColor && qrPrefs.preset === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setCustomQrColor(null);
-                      setQrPrefs((prev) => ({...prev, preset: preset.id}));
-                    }}
-                    className={optionClass(selected)}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="inline-block h-4 w-4 rounded-full"
-                      style={{backgroundColor: preset.dark}}
-                    />
-                    {preset.name}
-                  </button>
-                );
-              })}
-              <label className={optionClass(Boolean(customQrColor))}>
+              {QR_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={!customQrColor && qrPrefs.preset === preset.id}
+                  onClick={() => {
+                    setCustomQrColor(null);
+                    setQrPrefs((prev) => ({...prev, preset: preset.id}));
+                  }}
+                  className="btn btn-paper"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-4 w-4 rounded-full ring-2 ring-white"
+                    style={{backgroundColor: preset.dark}}
+                  />
+                  {preset.name}
+                </button>
+              ))}
+              <label className={`btn btn-paper ${customQrColor ? 'is-pressed' : ''}`}>
                 <input
                   type="color"
-                  aria-label="Pilih warna QR kustom"
+                  aria-label="Pilih warna QR sendiri"
                   value={customQrColor ?? '#181613'}
                   onChange={(event) => setCustomQrColor(event.target.value)}
-                  className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+                  className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
                 />
-                <span>Kustom</span>
+                Pilih sendiri
               </label>
             </OptionRow>
 
@@ -424,24 +324,24 @@ export function LinkResult({link, onCreateAnother, onClicksUpdated, onNotify}: L
                 type="button"
                 aria-pressed={qrPrefs.withLogo}
                 onClick={() => setQrPrefs((prev) => ({...prev, withLogo: !prev.withLogo}))}
-                className={optionClass(qrPrefs.withLogo)}
+                className="btn btn-paper"
               >
-                Logo tengah
+                Logo di tengah
               </button>
               <button
                 type="button"
                 aria-pressed={qrWithFrame}
                 onClick={() => setQrWithFrame((prev) => !prev)}
-                className={optionClass(qrWithFrame)}
+                className="btn btn-paper"
               >
-                <Frame className="h-4 w-4" aria-hidden="true" />
+                <Frame aria-hidden="true" />
                 Bingkai cetak
               </button>
               <button
                 type="button"
                 aria-pressed={qrPrefs.transparent}
                 onClick={() => setQrPrefs((prev) => ({...prev, transparent: !prev.transparent}))}
-                className={optionClass(qrPrefs.transparent)}
+                className="btn btn-paper"
               >
                 Latar transparan
               </button>
@@ -454,7 +354,7 @@ export function LinkResult({link, onCreateAnother, onClicksUpdated, onNotify}: L
                   type="button"
                   aria-pressed={qrPrefs.size === size}
                   onClick={() => setQrPrefs((prev) => ({...prev, size}))}
-                  className={optionClass(qrPrefs.size === size)}
+                  className="btn btn-paper"
                 >
                   {size}px
                 </button>
@@ -466,78 +366,23 @@ export function LinkResult({link, onCreateAnother, onClicksUpdated, onNotify}: L
                 type="button"
                 onClick={() => void handleDownloadQr('svg')}
                 disabled={downloadingQr}
-                className={SECONDARY_BUTTON}
+                className="btn btn-paper"
               >
-                <FileCode2 className="h-4 w-4" aria-hidden="true" />
+                <FileCode2 aria-hidden="true" />
                 Unduh SVG
               </button>
               <button
                 type="button"
                 onClick={() => void handleCopyQrImage()}
-                className={SECONDARY_BUTTON}
+                className="btn btn-paper"
               >
-                <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                <ImageIcon aria-hidden="true" />
                 Salin gambar
               </button>
             </OptionRow>
           </div>
         </div>
       </div>
-
-      {/* Portal ke body supaya `fixed` selalu mengacu ke layar, apa pun gaya induknya. */}
-      {qrModalOpen && qrDataUrl
-        ? createPortal(
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={`Kode QR besar untuk ${displayShortUrl}`}
-              onClick={closeQrModal}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-sm"
-            >
-              <div
-                onClick={(event) => event.stopPropagation()}
-                className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-2xl"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <p className="truncate font-mono text-sm font-semibold text-zinc-950">
-                    {displayShortUrl}
-                  </p>
-                  <button
-                    ref={qrCloseBtnRef}
-                    type="button"
-                    onClick={closeQrModal}
-                    aria-label="Tutup tampilan QR besar"
-                    className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-zinc-200 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
-                  >
-                    <X className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </div>
-                <div className="mt-4 flex justify-center rounded-xl border border-zinc-200 bg-white p-4">
-                  <img
-                    src={qrDataUrl}
-                    alt={`Kode QR untuk ${displayShortUrl}`}
-                    width={260}
-                    height={260}
-                    className="max-h-64 max-w-64 object-contain"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void handleDownloadQr('png')}
-                  disabled={downloadingQr}
-                  className="btn-accent mt-4 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 px-4 text-sm"
-                >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  Unduh QR
-                </button>
-                <p className="mt-3 text-sm text-zinc-600">
-                  Arahkan kamera ponsel ke kode QR di atas untuk membuka tautan.
-                </p>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
     </div>
   );
 }

@@ -26,6 +26,7 @@ import {
   renderDisabledLinkHtml,
   renderExpiredLinkHtml,
   renderPasswordGateHtml,
+  renderUnlockedHtml,
   validateLinkPassword,
   verifyLinkPassword,
 } from './lib/link-security.js';
@@ -469,7 +470,7 @@ async function startServer(): Promise<void> {
 
     res.setHeader('Cache-Control', 'no-store');
     if (jsonMode) res.status(200).json({ok: true, originalUrl: link.originalUrl});
-    else res.redirect(303, link.originalUrl);
+    else res.status(200).set(NO_STORE_HTML_HEADERS).send(renderUnlockedHtml(link.originalUrl));
   });
 
   app.post('/api/admin-links', async (req: Request, res: Response) => {

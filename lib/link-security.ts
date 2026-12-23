@@ -1,5 +1,5 @@
 import {randomBytes, scryptSync, timingSafeEqual} from 'node:crypto';
-import {BRAND_ACCENT, BRAND_ACCENT_STRONG, BRAND_CSS, BRAND_HTML} from './brand.js';
+import {renderBrandPage} from './brand.js';
 
 export type ExpiryPreset = '1h' | '24h' | '7d' | '30d';
 
@@ -131,162 +131,54 @@ export function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
-function renderBrandedCard(options: {
-  title: string;
-  eyebrow: string;
-  heading: string;
-  bodyHtml: string;
-}): string {
-  return `<!doctype html>
-<html lang="id">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>${escapeHtml(options.title)} | Ringkas</title>
-    <style>
-      :root { color-scheme: light; }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        padding: 24px 16px;
-        background: #ffffff;
-        color: #18181b;
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-        line-height: 1.6;
-      }
-      main {
-        width: 100%;
-        max-width: 480px;
-        border: 1px solid #e4e4e7;
-        border-radius: 24px;
-        padding: 32px 28px;
-        background: #ffffff;
-        box-shadow: 0 24px 60px -32px rgba(24, 24, 27, 0.25);
-      }
-      ${BRAND_CSS}
-      .eyebrow {
-        margin-top: 24px;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: #71717a;
-      }
-      h1 {
-        margin: 8px 0 0;
-        font-size: clamp(26px, 6vw, 34px);
-        line-height: 1.12;
-        letter-spacing: -0.03em;
-        color: #09090b;
-      }
-      p { margin: 14px 0 0; color: #52525b; font-size: 15px; }
-      .code-pill {
-        display: inline-block;
-        margin-top: 14px;
-        padding: 6px 12px;
-        border-radius: 9999px;
-        border: 1px solid #e4e4e7;
-        background: #fafafa;
-        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-        font-size: 13px;
-        font-weight: 600;
-        color: #18181b;
-      }
-      .banner {
-        margin-top: 16px;
-        padding: 12px 14px;
-        border-radius: 12px;
-        font-size: 14px;
-        font-weight: 500;
-      }
-      .banner.err { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; }
-      .banner.warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
-      form { margin-top: 20px; display: grid; gap: 14px; }
-      label { display: block; font-size: 14px; font-weight: 600; color: #18181b; margin-bottom: 6px; }
-      input[type="password"] {
-        width: 100%;
-        min-height: 44px;
-        padding: 10px 14px;
-        border: 1px solid #d4d4d8;
-        border-radius: 12px;
-        font: inherit;
-        font-size: 15px;
-        color: #18181b;
-        background: #ffffff;
-      }
-      input:focus-visible, button:focus-visible, a:focus-visible {
-        outline: 2px solid #18181b;
-        outline-offset: 2px;
-      }
-      .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-      .actions.compact { margin-top: 4px; }
-      button, .btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 44px;
-        padding: 0 20px;
-        border-radius: 9999px;
-        text-decoration: none;
-        font: inherit;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      .primary { border: 0; background: ${BRAND_ACCENT}; color: #ffffff; }
-      .primary:hover { background: ${BRAND_ACCENT_STRONG}; }
-      .secondary { border: 1px solid #e4e4e7; color: #18181b; background: #fafafa; }
-      .secondary:hover { border-color: #a1a1aa; }
-    </style>
-  </head>
-  <body>
-    <main>
-      <a class="brand" href="/">${BRAND_HTML}</a>
-      <div class="eyebrow">${escapeHtml(options.eyebrow)}</div>
-      <h1>${escapeHtml(options.heading)}</h1>
-      ${options.bodyHtml}
-    </main>
-  </body>
-</html>`;
-}
-
 export function renderExpiredLinkHtml(code: string): string {
-  const safeCode = escapeHtml(code);
-  return renderBrandedCard({
+  return renderBrandPage({
     title: 'Tautan kedaluwarsa',
-    eyebrow: '410 · Masa berlaku berakhir',
-    heading: 'Tautan ini sudah kedaluwarsa.',
+    cat: 'kucing-sandi',
     bodyHtml: `
-      <div class="code-pill">rks.biz.id/${safeCode}</div>
-      <p>Pembuat tautan mengatur batas waktu aktif dan masa berlakunya kini telah berakhir. Kamu tetap bisa membuat tautan pendek baru kapan saja.</p>
-      <div class="actions">
-        <a class="btn primary" href="/">Buat tautan baru</a>
-      </div>`,
+        <h1>Tautan ini sudah kedaluwarsa.</h1>
+        <p>Pembuat <span class="link">rks.biz.id/${escapeHtml(code)}</span> mengatur batas waktu, dan waktunya sudah lewat.</p>
+        <div class="actions">
+          <a class="btn primary" href="/">Buat tautan baru</a>
+        </div>`,
   });
 }
 
 export function renderDisabledLinkHtml(code: string, reason?: string | null): string {
-  const safeCode = escapeHtml(code);
   const safeReason = reason?.trim() ? escapeHtml(reason.trim()) : '';
   const reasonBanner = safeReason
-    ? `<div class="banner warn" role="status">Catatan: ${safeReason}</div>`
+    ? `<div class="banner" role="status">Catatan: ${safeReason}</div>`
     : '';
-  return renderBrandedCard({
+  return renderBrandPage({
     title: 'Tautan ditangguhkan',
-    eyebrow: '451 · Dinonaktifkan untuk keamanan',
-    heading: 'Tautan ini telah ditangguhkan.',
+    cat: 'kucing-bingung',
     bodyHtml: `
-      <div class="code-pill">rks.biz.id/${safeCode}</div>
-      <p>Demi menjaga keamanan pengguna Ringkas, akses ke tautan ini dinonaktifkan karena terindikasi melanggar kebijakan atau menerima laporan penyalahgunaan.</p>
-      ${reasonBanner}
-      <div class="actions">
-        <a class="btn primary" href="/">Kembali ke beranda</a>
-        <a class="btn secondary" href="/report-abuse?code=${encodeURIComponent(code)}">Laporkan atau banding</a>
-      </div>`,
+        <h1>Tautan ini ditangguhkan.</h1>
+        <p><span class="link">rks.biz.id/${escapeHtml(code)}</span> dinonaktifkan demi keamanan karena terindikasi melanggar kebijakan atau menerima laporan penyalahgunaan.</p>
+        ${reasonBanner}
+        <div class="actions">
+          <a class="btn primary" href="/">Kembali ke beranda</a>
+          <a class="btn" href="/report-abuse?code=${encodeURIComponent(code)}">Laporkan atau banding</a>
+        </div>`,
+  });
+}
+
+/**
+ * Balasan setelah sandi benar. Bukan pengalihan 303, karena CSP
+ * `form-action 'self'` membuat Chrome memblokir pengalihan formulir ke situs lain.
+ */
+export function renderUnlockedHtml(originalUrl: string): string {
+  const safeUrl = escapeHtml(originalUrl);
+  return renderBrandPage({
+    title: 'Membuka tautan',
+    cat: 'kucing',
+    refreshTo: safeUrl,
+    bodyHtml: `
+        <h1>Sandinya cocok.</h1>
+        <p>Kamu sedang diarahkan ke <span class="link">${safeUrl}</span></p>
+        <div class="actions">
+          <a class="btn primary" href="${safeUrl}">Buka sekarang</a>
+        </div>`,
   });
 }
 
@@ -295,24 +187,23 @@ export function renderPasswordGateHtml(options: {code: string; error?: string}):
   const errorBanner = options.error
     ? `<div class="banner err" role="alert">${escapeHtml(options.error)}</div>`
     : '';
-  return renderBrandedCard({
+  return renderBrandPage({
     title: 'Tautan dilindungi sandi',
-    eyebrow: 'Akses terbatas · Kata sandi diperlukan',
-    heading: 'Masukkan kata sandi tautan.',
+    cat: 'kucing-sandi',
     bodyHtml: `
-      <div class="code-pill">rks.biz.id/${safeCode}</div>
-      <p>Tautan ini dilindungi kata sandi oleh pembuatnya. Masukkan sandi yang benar untuk melanjutkan ke halaman tujuan.</p>
-      ${errorBanner}
-      <form method="POST" action="/api/unlock">
-        <input type="hidden" name="code" value="${safeCode}" />
-        <div>
-          <label for="password">Kata sandi</label>
-          <input id="password" name="password" type="password" required minlength="${MIN_PASSWORD_LENGTH}" maxlength="${MAX_PASSWORD_LENGTH}" autocomplete="current-password" autofocus placeholder="Masukkan kata sandi..." />
-        </div>
-        <div class="actions compact">
-          <button type="submit" class="primary">Buka Tautan</button>
-          <a class="btn secondary" href="/">Batal</a>
-        </div>
-      </form>`,
+        <h1>Ada sandinya.</h1>
+        <p>Pembuat <span class="link">rks.biz.id/${safeCode}</span> melindunginya dengan kata sandi. Masukkan sandinya untuk lanjut ke halaman tujuan.</p>
+        ${errorBanner}
+        <form method="POST" action="/api/unlock">
+          <input type="hidden" name="code" value="${safeCode}" />
+          <div>
+            <label for="password">Kata sandi</label>
+            <input id="password" name="password" type="password" required minlength="${MIN_PASSWORD_LENGTH}" maxlength="${MAX_PASSWORD_LENGTH}" autocomplete="current-password" autofocus />
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn primary">Buka tautan</button>
+            <a class="btn" href="/">Batal</a>
+          </div>
+        </form>`,
   });
 }

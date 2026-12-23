@@ -8,6 +8,7 @@ import {
   renderDisabledLinkHtml,
   renderExpiredLinkHtml,
   renderPasswordGateHtml,
+  renderUnlockedHtml,
   verifyLinkPassword,
 } from '../lib/link-security.js';
 import {NOT_FOUND_HEADERS, NOT_FOUND_HTML} from '../lib/not-found.js';
@@ -181,6 +182,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   if (jsonMode) {
     res.status(200).json({ok: true, originalUrl: link.originalUrl});
   } else {
-    res.redirect(303, link.originalUrl);
+    sendHtml(res, 200, NO_STORE_HTML_HEADERS, renderUnlockedHtml(link.originalUrl));
   }
 }

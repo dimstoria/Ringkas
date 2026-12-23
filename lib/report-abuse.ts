@@ -1,4 +1,4 @@
-import {BRAND_ACCENT, BRAND_ACCENT_STRONG, BRAND_CSS, BRAND_HTML} from './brand.js';
+import {renderBrandPage} from './brand.js';
 
 export const ABUSE_REASONS = [
   'phishing',
@@ -48,90 +48,17 @@ export function renderReportAbuseHtml(options: {
 
   const banner =
     status === 'success'
-      ? `<div class="banner ok" role="status">${message || 'Laporan diterima. Tim pengelola Ringkas akan meninjau tautan tersebut.'}</div>`
+      ? `<div class="banner" role="status">${message || 'Laporan diterima. Tim pengelola Ringkas akan meninjau tautan tersebut.'}</div>`
       : status === 'error'
         ? `<div class="banner err" role="alert">${message || 'Periksa kembali data laporanmu.'}</div>`
         : '';
 
-  return `<!doctype html>
-<html lang="id">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>Laporkan Penyalahgunaan | Ringkas</title>
-    <style>
-      :root { color-scheme: light; }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        padding: 24px 16px;
-        background: #ffffff;
-        color: #18181b;
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-        line-height: 1.6;
-      }
-      main {
-        width: 100%;
-        max-width: 520px;
-        border: 1px solid #e4e4e7;
-        border-radius: 20px;
-        padding: 28px 24px;
-        background: #ffffff;
-      }
-      ${BRAND_CSS}
-      h1 { margin: 20px 0 0; font-size: clamp(26px, 6vw, 34px); line-height: 1.15; letter-spacing: -0.025em; }
-      .lead { margin: 10px 0 0; font-size: 15px; color: #52525b; }
-      .banner { margin-top: 18px; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 500; }
-      .banner.ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
-      .banner.err { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; }
-      form { margin-top: 22px; display: grid; gap: 16px; }
-      label { display: block; font-size: 14px; font-weight: 600; color: #18181b; margin-bottom: 6px; }
-      input, select, textarea {
-        width: 100%;
-        min-height: 44px;
-        padding: 10px 14px;
-        border: 1px solid #d4d4d8;
-        border-radius: 12px;
-        font: inherit;
-        font-size: 15px;
-        color: #18181b;
-        background: #ffffff;
-      }
-      textarea { min-height: 96px; resize: vertical; }
-      input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
-        outline: 2px solid #18181b;
-        outline-offset: 2px;
-      }
-      .hint { margin: 6px 0 0; font-size: 13px; color: #52525b; }
-      .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
-      button, .back-link {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 44px;
-        padding: 0 20px;
-        border-radius: 9999px;
-        font: inherit;
-        font-size: 14px;
-        font-weight: 600;
-        text-decoration: none;
-        cursor: pointer;
-      }
-      button { border: 0; background: ${BRAND_ACCENT}; color: #ffffff; }
-      button:hover { background: ${BRAND_ACCENT_STRONG}; }
-      .back-link { border: 1px solid #d4d4d8; color: #18181b; background: #fafafa; }
-      .back-link:hover { border-color: #71717a; }
-    </style>
-  </head>
-  <body>
-    <main>
-      <a class="brand" href="/">${BRAND_HTML}</a>
+  return renderBrandPage({
+    title: 'Laporkan penyalahgunaan',
+    cat: 'kucing',
+    bodyHtml: `
       <h1>Laporkan tautan mencurigakan</h1>
-      <p class="lead">Temukan tautan <strong>rks.biz.id</strong> yang mengarah ke phishing, penipuan, malware, atau spam? Laporkan di sini agar bisa segera kami tinjau.</p>
+      <p>Temukan tautan <strong>rks.biz.id</strong> yang mengarah ke phishing, penipuan, malware, atau spam? Laporkan di sini agar bisa segera kami tinjau.</p>
       ${banner}
       <form method="POST" action="/api/report-abuse">
         <div>
@@ -154,11 +81,9 @@ export function renderReportAbuseHtml(options: {
           <textarea id="details" name="details" maxlength="500" placeholder="Jelaskan singkat mengapa tautan ini berbahaya atau di mana kamu menemukannya."></textarea>
         </div>
         <div class="actions">
-          <button type="submit">Kirim Laporan</button>
-          <a class="back-link" href="/">Kembali ke Beranda</a>
+          <button type="submit" class="btn primary">Kirim laporan</button>
+          <a class="btn" href="/">Kembali ke beranda</a>
         </div>
-      </form>
-    </main>
-  </body>
-</html>`;
+      </form>`,
+  });
 }

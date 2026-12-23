@@ -8,6 +8,7 @@ import {
   renderDisabledLinkHtml,
   renderExpiredLinkHtml,
   renderPasswordGateHtml,
+  renderUnlockedHtml,
   validateLinkPassword,
   verifyLinkPassword,
 } from './link-security.js';
@@ -87,5 +88,11 @@ describe('HTML page renderers', () => {
     expect(gate).toContain('action="/api/unlock"');
     expect(gate).toContain('Sandi &lt;salah&gt;');
     expect(gate).not.toContain('<script>');
+
+    const unlocked = renderUnlockedHtml('https://example.com/?a=1&b="><script>');
+    expect(unlocked).toContain(
+      '<meta http-equiv="refresh" content="0;url=https://example.com/?a=1&amp;b=&quot;&gt;&lt;script&gt;" />',
+    );
+    expect(unlocked).not.toContain('<script>');
   });
 });

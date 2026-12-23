@@ -107,7 +107,7 @@ describe('POST /api/unlock', () => {
     expect(res.headers['Retry-After']).toBe('120');
   });
 
-  it('returns 401 on wrong password and 303 + click increment on valid password', async () => {
+  it('returns 401 on wrong password and forwards + counts the click on valid password', async () => {
     const passwordHash = hashLinkPassword('rahasia');
     db.findLinkByCode.mockResolvedValue({
       code: 'vip12',
@@ -131,8 +131,8 @@ describe('POST /api/unlock', () => {
       createRequest({code: 'vip12', password: 'rahasia'}),
       okRes as unknown as VercelResponse,
     );
-    expect(okRes.redirectStatus).toBe(303);
-    expect(okRes.redirectUrl).toBe('https://example.com/rahasia');
+    expect(okRes.statusCode).toBe(200);
+    expect(String(okRes.body)).toContain('content="0;url=https://example.com/rahasia"');
     expect(db.incrementClicks).toHaveBeenCalledWith('vip12');
   });
 

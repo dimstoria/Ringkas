@@ -1,166 +1,412 @@
 @import "tailwindcss";
 
-:root {
-  --bg-void: #ffffff;
-  --bg-card: #ffffff;
-  --bg-pane: #fafafa;
-  --border-subtle: #e4e4e7;
-  --border-hover: #a1a1aa;
-  --accent-ice: #52525b;
-}
-
 @theme {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Gabarito", "Figtree", ui-sans-serif, system-ui, sans-serif;
 
-  --color-bg: #ffffff;
-  --color-bg-subtle: #fafafa;
-  --color-surface: #ffffff;
-  --color-surface-elevated: #f4f4f5;
-  --color-ink: #18181b;
-  --color-ink-soft: #52525b;
-  --color-ink-muted: #71717a;
-  --color-border: #e4e4e7;
-  --color-border-strong: #a1a1aa;
-  /* Satu-satunya warna aksen: tombol utama dan status berhasil.
-     Halaman HTML di lib/ memakai nilai yang sama lewat lib/brand.ts. */
-  --color-accent: #047857;
-  --color-accent-strong: #065f46;
-  --color-error: #be123c;
-  --color-error-bg: rgba(225, 29, 72, 0.1);
-  --color-error-border: rgba(225, 29, 72, 0.28);
-  --color-success: #047857;
-  --color-success-bg: rgba(16, 185, 129, 0.1);
-  --color-success-border: rgba(4, 120, 87, 0.28);
+  /* Ruangan kuning, kucing hitam. Halaman HTML di lib/ memakai nilai yang sama
+     lewat lib/brand.ts. */
+  --color-sun: #ffc62b;
+  --color-floor: #f5af0f;
+  --color-cream: #fff2cb;
+  --color-line: #efe4c8;
+  --color-ink: #1a1714;
+  --color-soft: #5f5646;
 }
 
 @layer base {
-  * {
-    box-sizing: border-box;
-  }
-
   html {
-    font-family: var(--font-sans);
-    background-color: var(--bg-void);
-    color: #18181b;
-    scroll-behavior: smooth;
+    background-color: var(--color-sun);
+    color: var(--color-ink);
     color-scheme: light;
-  }
-
-  body {
     font-family: var(--font-sans);
-    background-color: var(--bg-void);
-    color: #18181b;
-    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
 
+  body {
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-sun);
+  }
+
   :focus-visible {
-    outline: 2px solid #18181b;
-    outline-offset: 2px;
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Edge menambahkan ikon mata sendiri; form sudah punya tombolnya. */
+  input::-ms-reveal {
+    display: none;
   }
 }
 
-/* Feature Cards */
-.feature-card {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border-subtle);
-  border-radius: 18px;
-  transition:
-    border-color 0.22s ease,
-    transform 0.22s ease,
-    box-shadow 0.22s ease;
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 14px;
+    padding-inline: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .btn:disabled {
+    cursor: progress;
+    opacity: 0.7;
+  }
+
+  .btn svg {
+    width: 1.15em;
+    height: 1.15em;
+    flex-shrink: 0;
+  }
+
+  .btn-ink {
+    border-radius: 18px;
+    background: var(--color-ink);
+    color: #fff;
+  }
+
+  .btn-cream {
+    background: var(--color-cream);
+  }
+
+  .btn-paper {
+    background: #fff;
+  }
+
+  /* Hanya untuk tetikus; di layar sentuh warnanya akan tertinggal setelah diketuk. */
+  @media (hover: hover) {
+    .btn-ink:hover {
+      background: #3a342d;
+    }
+
+    .btn-cream:hover,
+    .btn-paper:hover {
+      background: var(--color-sun);
+    }
+  }
+
+  .btn-paper[aria-pressed="true"],
+  .btn-paper.is-pressed {
+    background: var(--color-ink);
+    color: #fff;
+  }
+
+  .field {
+    border-radius: 18px;
+    background: var(--color-cream);
+  }
+
+  .field.is-on-cream {
+    border-radius: 14px;
+    background: #fff;
+  }
+
+  .field::placeholder {
+    color: var(--color-soft);
+  }
+
+  .field:focus,
+  .field:focus-within:not(:has(button:focus)) {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 0;
+  }
+
+  .tag {
+    display: inline-flex;
+    min-height: 2rem;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 10px;
+    padding-inline: 0.7rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .notice-error {
+    border-radius: 18px;
+    background: #ffe4e6;
+    padding: 0.8rem 1.25rem;
+    color: #881337;
+    font-weight: 600;
+  }
 }
 
-/* Recessed Mockup Visual Pane */
-.mockup-pane {
+/* ---------- Ruangan ---------- */
+
+.rks-page {
+  /* Lebar kucing di ponsel dan tablet; balonnya memakai sisa ruang di kirinya. */
+  --perch: min(214px, 52vw);
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  /* Ruang untuk menu bawah di ponsel. */
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+.rks-main {
   position: relative;
-  background: #fafafa;
-  border: 1px solid #e4e4e7;
-  border-radius: 14px;
-  overflow: hidden;
-  isolation: isolate;
+  width: 100%;
+  max-width: 44rem;
+  flex: 1;
+  margin-inline: auto;
+  padding: 1.5rem 1.25rem 1rem;
 }
 
-.mockup-pane::before {
-  content: "";
+.rks-floor,
+.rks-spot-room {
+  display: none;
+}
+
+/* Di ponsel kucing rebahan di tepi atas kotak putih, dan ikut bergulir. */
+.rks-spot-perch {
+  width: var(--perch);
+  height: calc(var(--perch) * 0.55);
+  margin: 0 -6px -9px auto;
+}
+
+.rks-view:not([hidden]) {
+  animation: rksEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (min-width: 64rem) {
+  .rks-page {
+    padding-bottom: 1rem;
+  }
+
+  .rks-main {
+    display: flex;
+    width: 57vw;
+    max-width: 1080px;
+    margin-inline: 0;
+    flex-direction: column;
+    padding: 2.5rem 0 2rem 5vw;
+  }
+
+  /* Halaman awal di tengah; tampilan lain mulai dari atas supaya judulnya tidak meloncat. */
+  .rks-view.is-main {
+    margin-block: auto;
+  }
+
+  .rks-spot-perch {
+    display: none;
+  }
+
+  .rks-floor {
+    position: fixed;
+    inset: auto 0 0;
+    display: block;
+    height: 27vh;
+    background: var(--color-floor);
+  }
+
+  .rks-spot-room {
+    position: fixed;
+    right: 1.5vw;
+    bottom: 11vh;
+    display: block;
+    width: min(42vw, 105vh);
+    height: 1px;
+  }
+
+  .rks-page > footer {
+    position: relative;
+  }
+}
+
+/* ---------- Menu ---------- */
+
+.rks-nav {
+  position: fixed;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: var(--color-ink);
+  color: #fff;
+}
+
+.rks-nav a {
+  display: flex;
+  min-height: 60px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 16px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.rks-nav svg {
+  width: 22px;
+  height: 22px;
+}
+
+.rks-nav a[aria-current] {
+  background: var(--color-sun);
+  color: var(--color-ink);
+}
+
+.rks-nav a:focus-visible {
+  outline-color: #fff;
+  outline-offset: -4px;
+}
+
+@media (min-width: 64rem) {
+  .rks-nav {
+    position: static;
+    display: flex;
+    gap: 4px;
+    padding: 0;
+    background: none;
+    color: var(--color-ink);
+  }
+
+  .rks-nav a {
+    min-height: 44px;
+    border-radius: 14px;
+    padding-inline: 16px;
+    font-size: 1rem;
+  }
+
+  .rks-nav a:hover {
+    background: var(--color-floor);
+  }
+
+  .rks-nav a[aria-current] {
+    background: var(--color-ink);
+    color: #fff;
+  }
+
+  .rks-nav a:focus-visible {
+    outline-color: var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  .rks-nav svg {
+    display: none;
+  }
+}
+
+/* ---------- Kucing ----------
+   Mengikuti elemen [data-cat-spot] yang sedang tampil; lihat CatStage.tsx. */
+
+.rks-cat {
+  top: 0;
+  left: 0;
+  z-index: 30;
+  aspect-ratio: 1.8;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.rks-cat img,
+.rks-cat canvas {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(
-      circle at 12% 8%,
-      rgba(24, 24, 27, 0.06) 0%,
-      rgba(63, 63, 70, 0.025) 30%,
-      rgba(250, 250, 250, 0) 64%
-    ),
-    radial-gradient(circle at 85% 92%, rgba(24, 24, 27, 0.035) 0%, transparent 50%);
-  pointer-events: none;
-  z-index: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.glass-widget {
-  position: relative;
-  z-index: 1;
-  background: linear-gradient(145deg, #ffffff, #fafafa);
-  border: 1px solid #e4e4e7;
-  box-shadow:
-    0 12px 28px rgba(24, 24, 27, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+.rks-cat canvas {
+  opacity: 0;
 }
 
-/* Primary Pill CTA */
-.btn-accent {
-  background: var(--color-accent);
-  color: #ffffff;
-  border-radius: 9999px;
+.rks-cat.is-alive canvas {
+  opacity: 1;
+}
+
+.rks-cat.is-alive img {
+  opacity: 0;
+}
+
+.rks-cat-hit {
+  position: absolute;
+  inset: 18% 16% 12% 8%;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.rks-cat-say {
+  position: absolute;
+  right: 97%;
+  bottom: 34%;
+  width: max-content;
+  max-width: calc(100vw - min(214px, 52vw) - 40px);
+  border-radius: 18px 18px 4px 18px;
+  background: #fff;
+  padding: 9px 14px;
   font-weight: 600;
+  line-height: 1.3;
+  animation: rksEnter 0.28s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (min-width: 64rem) {
+  .rks-cat-say {
+    right: auto;
+    bottom: 97%;
+    left: 6%;
+    max-width: 90%;
+    border-radius: 28px 28px 28px 6px;
+    padding: 0.6em 0.95em;
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 2.1vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+  }
+}
+
+/* ---------- Lain-lain ---------- */
+
+.rks-toast {
+  position: fixed;
+  inset: auto 1.25rem calc(88px + env(safe-area-inset-bottom));
+  z-index: 50;
+  max-width: 26rem;
+  margin-inline: auto;
+  border-radius: 18px;
+  background: var(--color-ink);
+  padding: 0.85rem 1.2rem;
+  color: #fff;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
   transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease,
-    background-color 0.18s ease;
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 
-.btn-accent:hover {
-  background: var(--color-accent-strong);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 22px -6px rgba(4, 120, 87, 0.35);
+.rks-toast.is-open {
+  opacity: 1;
+  transform: none;
 }
 
-.rks-glass-chip {
-  background: #ffffff;
-  border: 1px solid #e4e4e7;
-  box-shadow: 0 8px 24px -16px rgba(24, 24, 27, 0.16);
+@media (min-width: 64rem) {
+  .rks-toast {
+    bottom: 1.75rem;
+  }
 }
 
-.rks-chip-button {
-  transition:
-    border-color 0.2s ease,
-    color 0.2s ease,
-    background-color 0.2s ease;
-}
-
-.rks-chip-button:hover {
-  border-color: #a1a1aa;
-  background-color: #fafafa;
-  color: #09090b;
-}
-
-.rks-alias-shell {
-  transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
-}
-
-.rks-alias-shell:focus-within {
-  border-color: #18181b;
-  box-shadow:
-    0 0 0 2px #ffffff,
-    0 0 0 4px #18181b;
-}
-
-/* Smooth collapse, shimmer & result entrance */
 .rks-collapse {
   display: grid;
   grid-template-rows: 0fr;
@@ -175,334 +421,27 @@
   opacity: 1;
 }
 
-.rks-collapse > .rks-collapse-inner {
-  overflow: hidden;
+.rks-checker {
+  background: conic-gradient(#ece9e0 25%, #fff 0 50%, #ece9e0 0 75%, #fff 0) 0 0 / 16px 16px;
 }
 
-.rks-shimmer-btn {
-  position: relative;
-  overflow: hidden;
+.rks-enter {
+  animation: rksEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.rks-shimmer-btn.is-loading::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    110deg,
-    transparent 25%,
-    rgba(255, 255, 255, 0.35) 50%,
-    transparent 75%
-  );
-  transform: translateX(-100%);
-  animation: rksBtnShimmer 0.6s ease;
-}
-
-@keyframes rksBtnShimmer {
-  to {
-    transform: translateX(100%);
-  }
-}
-
-.rks-result-enter {
-  animation: rksPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes rksPopIn {
+@keyframes rksEnter {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* Use-case filter sliding active pill: satu baris, geser horizontal bila sempit */
-.rks-filter-track {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  scrollbar-width: none;
-}
-
-.rks-filter-track::-webkit-scrollbar {
-  display: none;
-}
-
-.rks-filter-indicator {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: 9999px;
-  background: #ffffff;
-  border: 1px solid #d4d4d8;
-  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.08);
-  transition:
-    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.rks-filter-track > button {
-  position: relative;
-  z-index: 1;
-}
-
-.rks-card-fade {
-  animation: rksCardAppear 0.24s ease-out backwards;
-}
-
-@keyframes rksCardAppear {
-  from {
-    opacity: 0;
-    transform: scale(0.985) translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-/* FAQ accordion & card hover */
-.rks-faq-icon {
-  display: inline-block;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.rks-faq-item.is-open .rks-faq-icon {
-  transform: rotate(45deg);
-}
-
-.rks-hover-card {
-  transition:
-    transform 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.rks-hover-card:hover {
-  transform: translateY(-2px);
-  border-color: #a1a1aa;
-  box-shadow: 0 14px 34px -18px rgba(24, 24, 27, 0.14);
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #ffffff;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  .rks-result-enter,
-  .rks-card-fade {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
-  .rks-shimmer-btn.is-loading::after {
-    animation: none !important;
-  }
-
-  .rks-collapse,
-  .rks-filter-indicator,
-  .rks-faq-icon,
-  .rks-hover-card {
-    transition: none !important;
-  }
-
-  .rks-hover-card:hover {
-    transform: none !important;
-  }
-}
-
-/* Editorial underline URL input (Typographic Poster) */
-.rks-editorial-input-wrap {
-  border-bottom: 2px solid #d4d4d8;
-  transition: border-color 0.2s ease;
-}
-
-.rks-editorial-input-wrap:focus-within {
-  border-bottom-color: #09090b;
-}
-
-/* Jalur fitur yang berputar. FeatureOrbit.tsx mengubah --a setiap frame;
-   proporsi --band dan --orb juga dipakai di sana untuk membaca posisi kursor. */
-.rks-orbit {
-  --r: min(60vw, 270px);
-  --cx: 50%;
-  --cy: calc(var(--r) + 4px);
-  --band: calc(var(--r) * 0.3);
-  --orb: max(44px, calc(var(--r) * 0.205));
-  --mid: calc(var(--r) - var(--band) / 2);
-  --a: 290deg;
-  position: relative;
-  flex: 1 0 auto;
-  width: 100%;
-  min-height: calc(var(--band) + 116px);
-}
-
-.rks-orbit-ring {
-  position: absolute;
-  top: calc(var(--cy) - var(--r));
-  left: calc(var(--cx) - var(--r));
-  width: calc(var(--r) * 2);
-  height: calc(var(--r) * 2);
-}
-
-.rks-orbit-track {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: conic-gradient(#d1d1d6, #dedee2 90deg, #ededf0 180deg, #e9e9ec 270deg, #d1d1d6);
-  mask: radial-gradient(
-    circle closest-side,
-    transparent calc(var(--r) - var(--band) - 0.5px),
-    #000 calc(var(--r) - var(--band) + 0.5px)
-  );
-}
-
-.rks-orbit-spin {
-  position: absolute;
-  inset: 0;
-  transform: rotate(var(--a));
-  will-change: transform;
-}
-
-.rks-orbit-trails {
-  position: absolute;
-  inset: 0;
-  filter: blur(calc(var(--r) * 0.016));
-}
-
-.rks-orbit-trails::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: repeating-conic-gradient(
-    rgba(24, 24, 27, 0.96) 0deg,
-    rgba(24, 24, 27, 0.72) 8deg,
-    rgba(24, 24, 27, 0.26) 17deg,
-    rgba(24, 24, 27, 0) 27deg,
-    rgba(24, 24, 27, 0) var(--step)
-  );
-  mask: radial-gradient(
-    circle closest-side,
-    transparent calc(var(--mid) - var(--orb) / 2),
-    #000 calc(var(--mid) - var(--orb) / 2 + 1px),
-    #000 calc(var(--mid) + var(--orb) / 2 - 1px),
-    transparent calc(var(--mid) + var(--orb) / 2)
-  );
-}
-
-.rks-orbit-orb {
-  position: absolute;
-  top: calc(50% - var(--orb) / 2);
-  left: calc(50% - var(--orb) / 2);
-  width: var(--orb);
-  height: var(--orb);
-  border-radius: 9999px;
-  cursor: pointer;
-  pointer-events: auto;
-  /* Putaran terakhir membuat ikon selalu tegak. */
-  transform: rotate(var(--t)) translateY(calc(var(--mid) * -1))
-    rotate(calc((var(--t) + var(--a)) * -1));
-}
-
-/* Area klik sedikit lebih besar dari bulatannya. */
-.rks-orbit-orb::before {
-  content: "";
-  position: absolute;
-  inset: -14%;
-  border-radius: 9999px;
-}
-
-.rks-orbit-orb:focus-visible {
-  outline-offset: 6px;
-}
-
-.rks-orbit-face {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background: #18181b;
-  color: #ffffff;
-  transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.2s ease,
-    box-shadow 0.28s ease;
-}
-
-.rks-orbit-face svg {
-  width: 42%;
-  height: 42%;
-}
-
-.rks-orbit-orb.is-active .rks-orbit-face {
-  background: var(--color-accent);
-  transform: scale(1.18);
-  box-shadow: 0 14px 32px -10px rgba(4, 120, 87, 0.6);
-}
-
-.rks-orbit-readout {
-  position: absolute;
-  top: calc(var(--band) + 18px);
-  left: 50%;
-  width: 224px;
-  transform: translateX(-50%);
-  text-align: center;
-}
-
-@media (min-width: 64rem) {
-  .rks-orbit {
-    /* 116px = tinggi header + footer. Dihitung dari layar, bukan dari isi,
-       supaya lingkaran tidak bergeser saat form memanjang. */
-    --room: calc(100vh - 116px);
-    --r: clamp(240px, min(31vw, var(--room) * 0.575), 580px);
-    --cx: calc(100% - var(--r) * 0.5);
-    --cy: max(var(--r), calc(var(--room) * 0.58));
-    position: absolute;
-    inset: 0;
-    width: auto;
-    min-height: 0;
-    /* Panggung menutupi seluruh layar; hanya bulatannya yang bisa diklik. */
-    pointer-events: none;
-  }
-
-  .rks-orbit-readout {
-    top: var(--cy);
-    left: var(--cx);
-    width: calc(var(--r) * 0.86);
-    transform: translate(-50%, -50%);
+    transform: translateY(10px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rks-orbit-face {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
   }
 }
