@@ -16,7 +16,7 @@ import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {fetchLinkStatsDetail, type LinkStatsResponse} from '../lib/api.js';
 import type {HistoryItem} from '../lib/history.js';
 import {
-  copyDisplayShortUrl,
+  copyFullShortUrl,
   extractCodeFromInput,
   formatDisplayShortUrl,
   formatExpiryLabelId,
@@ -103,7 +103,7 @@ export function StatsCheckerModal({
   async function handleCopy() {
     if (!fullShortUrl) return;
     try {
-      const text = await copyDisplayShortUrl(fullShortUrl, navigator.clipboard);
+      const text = await copyFullShortUrl(fullShortUrl, navigator.clipboard);
       setCopied(true);
       onNotify?.(`Tersalin: ${text}`);
       window.setTimeout(() => setCopied(false), 1800);
@@ -197,7 +197,7 @@ export function StatsCheckerModal({
           <button
             type="submit"
             disabled={loading}
-            className="btn-white-pill inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 px-5 text-sm disabled:opacity-70"
+            className="btn-accent inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 px-5 text-sm disabled:opacity-70"
           >
             {loading ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
             <span>{loading ? 'Memeriksa...' : 'Cek Statistik'}</span>

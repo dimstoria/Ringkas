@@ -1,3 +1,5 @@
+import {BRAND_ACCENT, BRAND_ACCENT_STRONG, BRAND_CSS, BRAND_HTML} from './brand.js';
+
 export const ABUSE_REASONS = [
   'phishing',
   'penipuan',
@@ -80,8 +82,7 @@ export function renderReportAbuseHtml(options: {
         padding: 28px 24px;
         background: #ffffff;
       }
-      .brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: #18181b; text-decoration: none; }
-      .dot { width: 8px; height: 8px; border-radius: 9999px; background: #18181b; }
+      ${BRAND_CSS}
       h1 { margin: 20px 0 0; font-size: clamp(26px, 6vw, 34px); line-height: 1.15; letter-spacing: -0.025em; }
       .lead { margin: 10px 0 0; font-size: 15px; color: #52525b; }
       .banner { margin-top: 18px; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 500; }
@@ -120,15 +121,15 @@ export function renderReportAbuseHtml(options: {
         text-decoration: none;
         cursor: pointer;
       }
-      button { border: 0; background: #111111; color: #ffffff; }
-      button:hover { background: #27272a; }
+      button { border: 0; background: ${BRAND_ACCENT}; color: #ffffff; }
+      button:hover { background: ${BRAND_ACCENT_STRONG}; }
       .back-link { border: 1px solid #d4d4d8; color: #18181b; background: #fafafa; }
       .back-link:hover { border-color: #71717a; }
     </style>
   </head>
   <body>
     <main>
-      <a class="brand" href="/"><span class="dot" aria-hidden="true"></span><span>Ringkas &middot; rks.biz.id</span></a>
+      <a class="brand" href="/">${BRAND_HTML}</a>
       <h1>Laporkan tautan mencurigakan</h1>
       <p class="lead">Temukan tautan <strong>rks.biz.id</strong> yang mengarah ke phishing, penipuan, malware, atau spam? Laporkan di sini agar bisa segera kami tinjau.</p>
       ${banner}

@@ -43,16 +43,6 @@ export function formatFullShortUrl(shortUrl: string): string {
 
 type ClipboardWriter = Pick<Clipboard, 'writeText'>;
 
-/** Copies exactly the displayed short URL (no https:// prefix) and returns the copied text. */
-export async function copyDisplayShortUrl(
-  shortUrl: string,
-  clipboard: ClipboardWriter,
-): Promise<string> {
-  const text = formatDisplayShortUrl(shortUrl);
-  await clipboard.writeText(text);
-  return text;
-}
-
 /** Copies the full https:// short URL (for QR/open parity) and returns the copied text. */
 export async function copyFullShortUrl(
   shortUrl: string,

@@ -1,6 +1,5 @@
 import {Check, ExternalLink, FileText, QrCode, Store} from 'lucide-react';
 import {useLayoutEffect, useRef, useState} from 'react';
-import {EyebrowPill} from './EyebrowPill.js';
 
 interface UseCasesProps {
   onSelectAlias: (alias: string) => void;
@@ -205,14 +204,12 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
   }, [activeFilter]);
 
   return (
-    <section id="contoh-pakai" className="scroll-mt-20 border-t border-zinc-200/80 bg-zinc-50/80 py-16 backdrop-blur-sm sm:py-24">
+    <section className="py-8 sm:py-10">
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
         <div
           className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"
-          data-rks-reveal
         >
           <div className="max-w-lg text-left">
-            <EyebrowPill label="Contoh Pemakaian" className="mb-4 justify-start" />
             <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-zinc-950 sm:text-4xl sm:leading-[1.15]">
               Rapi dipakai di chat, bio, sampai poster
             </h2>
@@ -319,7 +316,7 @@ export function UseCases({onSelectAlias}: UseCasesProps) {
                   <button
                     type="button"
                     onClick={() => onSelectAlias(item.alias)}
-                    className="btn-white-pill inline-flex min-h-11 cursor-pointer items-center gap-2 px-5 text-sm"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-zinc-300 bg-white px-5 text-sm font-semibold text-zinc-950 transition hover:border-zinc-950"
                   >
                     <span>Coba Alias Ini</span>
                     <span aria-hidden="true">&rarr;</span>

@@ -1,3 +1,5 @@
+import {BRAND_ACCENT, BRAND_ACCENT_STRONG, BRAND_CSS, BRAND_HTML} from './brand.js';
+
 export const NOT_FOUND_HTML = `<!doctype html>
 <html lang="id">
   <head>
@@ -26,8 +28,7 @@ export const NOT_FOUND_HTML = `<!doctype html>
         padding: 32px 28px;
         box-shadow: 0 24px 60px -32px rgba(24, 24, 27, 0.3);
       }
-      .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
-      .dot { width: 8px; height: 8px; border-radius: 9999px; background: #18181b; }
+      ${BRAND_CSS}
       .code { margin-top: 28px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: #71717a; }
       h1 { margin: 8px 0 0; font-size: clamp(30px, 7vw, 42px); line-height: 1.08; letter-spacing: -0.03em; }
       p { margin: 14px 0 0; color: #52525b; font-size: 15px; line-height: 1.65; }
@@ -43,22 +44,19 @@ export const NOT_FOUND_HTML = `<!doctype html>
         font-size: 14px;
         font-weight: 600;
       }
-      .primary { background: #111111; color: #ffffff; }
-      .primary:hover { background: #27272a; }
-      .secondary { border: 1px solid #e4e4e7; color: #18181b; background: #fafafa; }
-      .secondary:hover { border-color: #a1a1aa; }
+      .primary { background: ${BRAND_ACCENT}; color: #ffffff; }
+      .primary:hover { background: ${BRAND_ACCENT_STRONG}; }
       .tiny { margin-top: 22px; font-size: 12px; color: #71717a; }
     </style>
   </head>
   <body>
     <main>
-      <div class="brand"><span class="dot" aria-hidden="true"></span><span>Ringkas &middot; rks.biz.id</span></div>
+      <div class="brand">${BRAND_HTML}</div>
       <div class="code">404 &middot; Tautan tidak ditemukan</div>
       <h1>Tautan ini sudah tidak ada.</h1>
       <p>Mungkin kodenya salah ketik, sudah dihapus, atau belum pernah dibuat. Kamu bisa membuat tautan pendek baru dalam hitungan detik.</p>
       <div class="actions">
         <a class="primary" href="/">Buat tautan baru</a>
-        <a class="secondary" href="https://rks.biz.id/">Kembali ke beranda</a>
       </div>
       <p class="tiny">Kalau tautan ini kamu dapat dari orang lain, minta pengirimnya memeriksa kembali alamatnya.</p>
     </main>

@@ -1,6 +1,5 @@
 import {Plus} from 'lucide-react';
 import {useState} from 'react';
-import {EyebrowPill} from './EyebrowPill.js';
 
 const FAQ_ITEMS = [
   {
@@ -38,11 +37,10 @@ export function FaqSection() {
   }
 
   return (
-    <section id="faq" className="scroll-mt-20 border-t border-zinc-200/80 bg-white/75 py-16 backdrop-blur-[2px] sm:py-24">
+    <section className="py-8 sm:py-10">
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.38fr_0.62fr] lg:gap-12">
-          <div data-rks-reveal>
-            <EyebrowPill label="Info & Privasi" className="mb-4 justify-start" />
+          <div>
             <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-zinc-950 sm:text-4xl sm:leading-[1.15]">
               Pertanyaan Umum
             </h2>
@@ -52,7 +50,6 @@ export function FaqSection() {
           </div>
 
           <div
-            data-rks-reveal
             className="divide-y divide-zinc-200 overflow-hidden rounded-[18px] border border-zinc-200 bg-white"
           >
             {FAQ_ITEMS.map((item, index) => {

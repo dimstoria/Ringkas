@@ -1,6 +1,3 @@
-import type {CSSProperties} from 'react';
-import {EyebrowPill} from './EyebrowPill.js';
-
 const STEPS = [
   {
     number: '01',
@@ -27,10 +24,9 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="cara-kerja" className="scroll-mt-20 border-t border-zinc-200/80 bg-white/75 py-16 backdrop-blur-[2px] sm:py-24">
+    <section className="py-8 sm:py-10">
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
-        <div className="max-w-2xl text-left" data-rks-reveal>
-          <EyebrowPill label="Cara Kerja" className="mb-4 justify-start" />
+        <div className="max-w-2xl text-left">
           <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-zinc-950 sm:text-4xl sm:leading-[1.15]">
             Tiga langkah singkat, siap tempel atau cetak
           </h2>
@@ -41,11 +37,9 @@ export function HowItWorks() {
         </div>
 
         <ol className="mt-10 divide-y divide-zinc-200 border-y border-zinc-200">
-          {STEPS.map((step, index) => (
+          {STEPS.map((step) => (
             <li
               key={step.number}
-              data-rks-reveal
-              style={{'--reveal-delay': `${index * 60}ms`} as CSSProperties}
               className="grid grid-cols-1 gap-4 py-7 sm:grid-cols-[72px_1fr] sm:items-baseline sm:gap-8 sm:py-8 lg:grid-cols-[72px_240px_1fr_auto]"
             >
               <span className="font-mono text-2xl font-semibold tabular-nums text-zinc-400">

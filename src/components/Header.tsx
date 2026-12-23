@@ -1,11 +1,11 @@
-import {BarChart3, Menu, X} from 'lucide-react';
+import {Menu, X} from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
 
 interface HeaderProps {
-  onOpenStats?: () => void;
+  onNewLink?: () => void;
 }
 
-export function Header({onOpenStats}: HeaderProps) {
+export function Header({onNewLink}: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -22,8 +22,8 @@ export function Header({onOpenStats}: HeaderProps) {
   }, [mobileOpen]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/90 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3 sm:px-8">
+    <header className="relative z-40">
+      <div className="mx-auto flex max-w-[90rem] items-center justify-between px-5 py-3 sm:px-8">
         <a
           href="#shorten"
           onClick={() => setMobileOpen(false)}
@@ -41,7 +41,7 @@ export function Header({onOpenStats}: HeaderProps) {
 
         <nav
           aria-label="Navigasi utama"
-          className="hidden items-center gap-2 text-sm font-medium text-zinc-600 md:flex"
+          className="hidden items-center gap-2 text-sm font-medium text-zinc-600 lg:flex"
         >
           <a
             href="#cara-kerja"
@@ -61,22 +61,25 @@ export function Header({onOpenStats}: HeaderProps) {
           >
             FAQ
           </a>
-          {onOpenStats ? (
-            <button
-              type="button"
-              onClick={onOpenStats}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3 transition hover:text-zinc-950"
-            >
-              <BarChart3 className="h-4 w-4" aria-hidden="true" />
-              <span>Cek Statistik</span>
-            </button>
-          ) : null}
+          <a
+            href="#riwayat"
+            className="inline-flex min-h-11 items-center rounded-lg px-3 transition hover:text-zinc-950"
+          >
+            Riwayat
+          </a>
+          <a
+            href="#statistik"
+            className="inline-flex min-h-11 items-center rounded-lg px-3 transition hover:text-zinc-950"
+          >
+            Cek Statistik
+          </a>
         </nav>
 
         <div className="flex items-center gap-2.5">
           <a
             href="#shorten"
-            className="btn-white-pill inline-flex min-h-11 items-center justify-center px-5 text-sm"
+            onClick={onNewLink}
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-zinc-950 px-5 text-sm font-semibold text-white transition hover:bg-zinc-800"
           >
             Buat Link
           </a>
@@ -87,7 +90,7 @@ export function Header({onOpenStats}: HeaderProps) {
             aria-expanded={mobileOpen}
             aria-controls="mobileMenu"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-zinc-200 text-zinc-800 transition hover:bg-zinc-100 md:hidden"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-zinc-200 text-zinc-800 transition hover:bg-zinc-100 lg:hidden"
           >
             {mobileOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -102,12 +105,15 @@ export function Header({onOpenStats}: HeaderProps) {
         id="mobileMenu"
         className={`${
           mobileOpen ? 'block' : 'hidden'
-        } border-t border-zinc-200 bg-white px-5 py-3 md:hidden`}
+        } absolute inset-x-0 top-full border-y border-zinc-200 bg-white px-5 py-3 shadow-lg lg:hidden`}
       >
         <div className="flex flex-col gap-1 text-base font-medium text-zinc-800">
           <a
             href="#shorten"
-            onClick={() => setMobileOpen(false)}
+            onClick={() => {
+              setMobileOpen(false);
+              onNewLink?.();
+            }}
             className="flex min-h-11 items-center rounded-lg px-2 transition hover:bg-zinc-50 hover:text-zinc-950"
           >
             Buat Link
@@ -133,19 +139,20 @@ export function Header({onOpenStats}: HeaderProps) {
           >
             FAQ
           </a>
-          {onOpenStats ? (
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onOpenStats();
-              }}
-              className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left transition hover:bg-zinc-50 hover:text-zinc-950"
-            >
-              <BarChart3 className="h-4 w-4" aria-hidden="true" />
-              <span>Cek Statistik</span>
-            </button>
-          ) : null}
+          <a
+            href="#riwayat"
+            onClick={() => setMobileOpen(false)}
+            className="flex min-h-11 items-center rounded-lg px-2 transition hover:bg-zinc-50 hover:text-zinc-950"
+          >
+            Riwayat
+          </a>
+          <a
+            href="#statistik"
+            onClick={() => setMobileOpen(false)}
+            className="flex min-h-11 items-center rounded-lg px-2 transition hover:bg-zinc-50 hover:text-zinc-950"
+          >
+            Cek Statistik
+          </a>
         </div>
       </div>
     </header>

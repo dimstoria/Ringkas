@@ -17,7 +17,6 @@ import {createPortal} from 'react-dom';
 import {fetchLinkStats} from '../lib/api.js';
 import type {HistoryItem} from '../lib/history.js';
 import {
-  copyDisplayShortUrl,
   copyFullShortUrl,
   formatDisplayShortUrl,
   formatExpiryLabelId,
@@ -49,7 +48,6 @@ export function LinkHistory({
   onNotify,
 }: LinkHistoryProps) {
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
-  const [copiedFullCode, setCopiedFullCode] = useState<string | null>(null);
   const [refreshingCode, setRefreshingCode] = useState<string | null>(null);
   const [refreshingAll, setRefreshingAll] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -103,11 +101,20 @@ export function LinkHistory({
     };
   }, [qrItem]);
 
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return (
+      <div className="px-5 py-14 text-center sm:px-8">
+        <p className="font-display text-xl font-bold text-zinc-950">Belum ada riwayat</p>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-zinc-600">
+          Link yang kamu buat akan muncul di sini dan hanya tersimpan di browser perangkat ini.
+        </p>
+      </div>
+    );
+  }
 
   async function handleCopy(item: HistoryItem) {
     try {
-      const textToCopy = await copyDisplayShortUrl(
+      const textToCopy = await copyFullShortUrl(
         resolveShortUrl(item.code, item.shortUrl),
         navigator.clipboard,
       );
@@ -115,22 +122,6 @@ export function LinkHistory({
       onNotify?.(`Tersalin: ${textToCopy}`);
       window.setTimeout(() => {
         setCopiedCode((prev) => (prev === item.code ? null : prev));
-      }, 2000);
-    } catch {
-      // Ignore clipboard permission errors.
-    }
-  }
-
-  async function handleCopyFull(item: HistoryItem) {
-    try {
-      const textToCopy = await copyFullShortUrl(
-        resolveShortUrl(item.code, item.shortUrl),
-        navigator.clipboard,
-      );
-      setCopiedFullCode(item.code);
-      onNotify?.(`Tersalin: ${textToCopy}`);
-      window.setTimeout(() => {
-        setCopiedFullCode((prev) => (prev === item.code ? null : prev));
       }, 2000);
     } catch {
       // Ignore clipboard permission errors.
@@ -204,7 +195,7 @@ export function LinkHistory({
   return (
     <section
       aria-labelledby="riwayat-heading"
-      className="border-t border-zinc-200/80 bg-white/75 py-14 backdrop-blur-[2px] sm:py-16"
+      className="py-8 sm:py-10"
     >
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -276,7 +267,6 @@ export function LinkHistory({
             const fullUrl = formatFullShortUrl(resolveShortUrl(item.code, item.shortUrl));
             const displayUrl = formatDisplayShortUrl(fullUrl);
             const isCopied = copiedCode === item.code;
-            const isCopiedFull = copiedFullCode === item.code;
             const isRefreshing = refreshingCode === item.code;
             const isExpanded = Boolean(expandedCodes[item.code]);
             const isLongUrl = item.originalUrl.length > 72;
@@ -373,21 +363,6 @@ export function LinkHistory({
 
                   <button
                     type="button"
-                    onClick={() => void handleCopyFull(item)}
-                    aria-label={`Salin link lengkap ${displayUrl}`}
-                    title="Salin link lengkap dengan https://"
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-950"
-                  >
-                    {isCopiedFull ? (
-                      <Check className="h-4 w-4 text-emerald-800" aria-hidden="true" />
-                    ) : (
-                      <Copy className="h-4 w-4" aria-hidden="true" />
-                    )}
-                    <span aria-live="polite">{isCopiedFull ? 'Tersalin' : 'Lengkap'}</span>
-                  </button>
-
-                  <button
-                    type="button"
                     onClick={() => setQrItem(item)}
                     aria-label={`Lihat kode QR ${displayUrl}`}
                     className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 text-sm font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-950"
@@ -472,7 +447,7 @@ export function LinkHistory({
               <button
                 type="button"
                 onClick={() => void handleDownloadQr(qrItem)}
-                className="btn-white-pill inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-4 text-sm"
+                className="btn-accent inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-4 text-sm"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 PNG

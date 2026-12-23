@@ -1,6 +1,5 @@
 import {describe, expect, it, vi} from 'vitest';
 import {
-  copyDisplayShortUrl,
   copyFullShortUrl,
   formatDisplayShortUrl,
   formatFullShortUrl,
@@ -10,25 +9,12 @@ import {
   validateShortenInput,
 } from './links.js';
 
-describe('clipboard copy behaviour (WYSIWYG)', () => {
+describe('clipboard copy behaviour', () => {
   function fakeClipboard() {
     return {writeText: vi.fn().mockResolvedValue(undefined)};
   }
 
-  it('main copy writes exactly the displayed text without https://', async () => {
-    const clipboard = fakeClipboard();
-    const fullUrl = 'https://rks.biz.id/abc12';
-
-    const copied = await copyDisplayShortUrl(fullUrl, clipboard);
-
-    expect(clipboard.writeText).toHaveBeenCalledWith('rks.biz.id/abc12');
-    expect(copied).toBe('rks.biz.id/abc12');
-    expect(copied).toBe(formatDisplayShortUrl(fullUrl));
-    expect(copied.startsWith('https://')).toBe(false);
-    expect(copied.startsWith('http://')).toBe(false);
-  });
-
-  it('secondary full copy writes the complete https:// URL', async () => {
+  it('copies the complete https:// URL so every app links it', async () => {
     const clipboard = fakeClipboard();
 
     const copied = await copyFullShortUrl('https://rks.biz.id/abc12', clipboard);
@@ -46,7 +32,7 @@ describe('clipboard copy behaviour (WYSIWYG)', () => {
 
   it('propagates clipboard failures to the caller', async () => {
     const clipboard = {writeText: vi.fn().mockRejectedValue(new Error('denied'))};
-    await expect(copyDisplayShortUrl('https://rks.biz.id/abc12', clipboard)).rejects.toThrow(
+    await expect(copyFullShortUrl('https://rks.biz.id/abc12', clipboard)).rejects.toThrow(
       'denied',
     );
   });

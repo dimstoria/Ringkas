@@ -1,10 +1,17 @@
-import {lazy, Suspense, useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {FaqSection} from './components/FaqSection.js';
+import {FeatureOrbit} from './components/FeatureOrbit.js';
 import {Footer} from './components/Footer.js';
 import {Header} from './components/Header.js';
 import {HowItWorks} from './components/HowItWorks.js';
+import {InfoPanel} from './components/InfoPanel.js';
 import {LinkHistory} from './components/LinkHistory.js';
-import {ShortenForm, type PrefillAliasRequest} from './components/ShortenForm.js';
+import {
+  ShortenForm,
+  type FormOption,
+  type OptionRequest,
+  type PrefillAliasRequest,
+} from './components/ShortenForm.js';
 import {StatsCheckerModal} from './components/StatsCheckerModal.js';
 import {UseCases} from './components/UseCases.js';
 import {
@@ -17,12 +24,21 @@ import {
 } from './lib/history.js';
 import {formatDisplayShortUrl, getCurrentOrigin} from './lib/links.js';
 
-const LogoBackground3D = lazy(() => import('./components/LogoBackground3D.js'));
+const PANELS = ['cara-kerja', 'contoh-pakai', 'faq', 'riwayat', 'statistik'] as const;
+type Panel = (typeof PANELS)[number];
+
+function readPanelFromHash(): Panel | null {
+  const hash = window.location.hash.slice(1);
+  return PANELS.find((panel) => panel === hash) ?? null;
+}
 
 function App() {
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
   const [prefillAlias, setPrefillAlias] = useState<PrefillAliasRequest | null>(null);
-  const [statsOpen, setStatsOpen] = useState(false);
+  const [newLinkNonce, setNewLinkNonce] = useState(0);
+  const [optionRequest, setOptionRequest] = useState<OptionRequest | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(readPanelFromHash);
+  const panelTriggerRef = useRef<HTMLElement | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -39,42 +55,25 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') {
-      document
-        .querySelectorAll('[data-rks-reveal]')
-        .forEach((element) => element.classList.add('is-visible'));
-      return;
+    function onHashChange() {
+      const next = readPanelFromHash();
+      if (next && document.activeElement instanceof HTMLElement) {
+        panelTriggerRef.current = document.activeElement;
+      }
+      setPanel(next);
     }
-
-    const observed = new WeakSet<Element>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      },
-      {threshold: 0.12, rootMargin: '0px 0px -8% 0px'},
-    );
-
-    function scan() {
-      document.querySelectorAll<HTMLElement>('[data-rks-reveal]:not(.is-visible)').forEach((element) => {
-        if (observed.has(element)) return;
-        observed.add(element);
-        observer.observe(element);
-      });
-    }
-
-    scan();
-    const mutation = new MutationObserver(scan);
-    mutation.observe(document.body, {childList: true, subtree: true});
-
-    return () => {
-      observer.disconnect();
-      mutation.disconnect();
-    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  function closePanel() {
+    // Hash dibuang supaya panel yang sama bisa dibuka lagi lewat tautan yang sama.
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    setPanel(null);
+    const trigger = panelTriggerRef.current;
+    panelTriggerRef.current = null;
+    window.setTimeout(() => trigger?.focus({preventScroll: true}), 0);
+  }
 
   function showToast(message: string) {
     setToastMessage(message);
@@ -103,21 +102,28 @@ function App() {
     setHistory((prev) => updateHistoryClicks(prev, code, clicks));
   }
 
+  function handleNewLink() {
+    setNewLinkNonce((prev) => prev + 1);
+  }
+
   function handleSelectAlias(alias: string) {
+    panelTriggerRef.current = null;
+    closePanel();
     setPrefillAlias({value: alias, nonce: Date.now()});
     const displayOrigin = formatDisplayShortUrl(getCurrentOrigin());
     showToast(`Alias ${displayOrigin}/${alias} siap dicoba. Tempel URL tujuanmu.`);
-    const heroEl = document.getElementById('shorten');
-    heroEl?.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+
+  function handleSelectOption(option: FormOption) {
+    setOptionRequest({option, nonce: Date.now()});
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-white text-zinc-950">
-      <Suspense fallback={null}>
-        <LogoBackground3D />
-      </Suspense>
-
-      <div className="relative z-10 flex min-h-dvh flex-col">
+    <div className="text-zinc-950">
+      <div
+        inert={panel !== null}
+        className="flex min-h-dvh flex-col bg-linear-to-b from-zinc-100 to-white"
+      >
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-full focus:bg-zinc-950 focus:px-4 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
@@ -125,50 +131,51 @@ function App() {
           Langsung ke isi utama
         </a>
 
-        <Header onOpenStats={() => setStatsOpen(true)} />
+        <Header onNewLink={handleNewLink} />
 
-        <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-          {/* HERO SECTION — Minimalist White + Floating 3D Ringkas Logo Background */}
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="relative flex flex-1 flex-col overflow-clip focus:outline-none"
+        >
           <section
             id="shorten"
-            className="relative flex min-h-[calc(100dvh-4rem)] scroll-mt-20 items-center py-10 sm:py-12"
+            className="relative z-10 mx-auto w-full max-w-[90rem] px-5 pt-5 pb-7 sm:px-8 lg:pointer-events-none lg:my-auto lg:py-8"
           >
-            <div className="mx-auto w-full max-w-2xl px-5 sm:px-8">
-              <div className="text-center">
-                <p className="font-mono text-xs font-semibold tracking-[0.16em] text-zinc-600 uppercase">
-                  rks.biz.id &middot; Pemendek Tautan &amp; QR
-                </p>
+            <div className="mx-auto max-w-[600px] lg:pointer-events-auto lg:mx-0 lg:w-[46vw]">
+              <p className="hidden font-mono text-xs font-semibold tracking-[0.16em] text-zinc-600 uppercase sm:block">
+                rks.biz.id &middot; Pemendek Tautan &amp; QR
+              </p>
 
-                <h1 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.04em] text-zinc-950 sm:text-6xl sm:leading-[1.04]">
-                  <span className="block">Tautan panjang.</span>
-                  <span className="block whitespace-nowrap text-zinc-600">Jadi ringkas.</span>
-                </h1>
+              <h1 className="font-display text-[2.6rem] leading-[1.06] font-extrabold tracking-[-0.04em] text-zinc-950 sm:mt-3 sm:text-6xl lg:text-[clamp(3rem,4.7vw,4.25rem)]">
+                <span className="block whitespace-nowrap">Tautan panjang.</span>
+                <span className="block whitespace-nowrap text-zinc-600">Jadi ringkas.</span>
+              </h1>
 
-                <p className="mx-auto mt-3.5 max-w-lg text-sm leading-relaxed text-zinc-600 sm:text-base">
-                  Ubah alamat web panjang menjadi tautan pendek rks.biz.id lengkap dengan QR siap
-                  cetak, masa berlaku, kata sandi, dan UTM. Gratis tanpa daftar akun.
-                </p>
-              </div>
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-zinc-600 sm:text-base">
+                Buat tautan pendek rks.biz.id lengkap dengan QR, masa berlaku, dan kata sandi.
+                Gratis, tanpa daftar akun.
+              </p>
 
-              <div className="mt-6 rounded-2xl border border-zinc-200/90 bg-white/85 p-5 shadow-[0_20px_60px_-30px_rgba(9,9,11,0.12)] backdrop-blur-md sm:p-6">
-                <ShortenForm
-                  onLinkCreated={handleLinkCreated}
-                  onClicksUpdated={handleClicksUpdated}
-                  prefillAlias={prefillAlias}
-                  onNotify={showToast}
-                />
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-mono text-xs tracking-wider text-zinc-600 uppercase">
-                <span>Kode Acak 5 Karakter</span>
-                <span aria-hidden="true">&middot;</span>
-                <span>QR PNG &amp; SVG</span>
-                <span aria-hidden="true">&middot;</span>
-                <span>Rp0 Tanpa Login</span>
-              </div>
+              <ShortenForm
+                onLinkCreated={handleLinkCreated}
+                onClicksUpdated={handleClicksUpdated}
+                prefillAlias={prefillAlias}
+                optionRequest={optionRequest}
+                newLinkNonce={newLinkNonce}
+                onNotify={showToast}
+              />
             </div>
           </section>
 
+          <FeatureOrbit held={panel !== null} onSelectOption={handleSelectOption} />
+        </main>
+
+        <Footer />
+      </div>
+
+      <InfoPanel open={panel === 'riwayat'} title="Riwayat" onClose={closePanel}>
+        {panel === 'riwayat' ? (
           <LinkHistory
             items={history}
             onRemove={handleRemoveHistory}
@@ -176,18 +183,21 @@ function App() {
             onClicksUpdated={handleClicksUpdated}
             onNotify={showToast}
           />
-
-          <HowItWorks />
-          <UseCases onSelectAlias={handleSelectAlias} />
-          <FaqSection />
-        </main>
-
-        <Footer />
-      </div>
+        ) : null}
+      </InfoPanel>
+      <InfoPanel open={panel === 'cara-kerja'} title="Cara kerja" onClose={closePanel}>
+        <HowItWorks />
+      </InfoPanel>
+      <InfoPanel open={panel === 'contoh-pakai'} title="Contoh pakai" onClose={closePanel}>
+        <UseCases onSelectAlias={handleSelectAlias} />
+      </InfoPanel>
+      <InfoPanel open={panel === 'faq'} title="Tanya jawab" onClose={closePanel}>
+        <FaqSection />
+      </InfoPanel>
 
       <StatsCheckerModal
-        open={statsOpen}
-        onClose={() => setStatsOpen(false)}
+        open={panel === 'statistik'}
+        onClose={closePanel}
         history={history}
         onNotify={showToast}
         onClicksUpdated={handleClicksUpdated}
