@@ -1,7 +1,17 @@
 import {useEffect, useRef, type ReactNode} from 'react';
 
+/** Letak tampilan sesaat sebelum ditinggalkan, supaya ia memudar di tempatnya semula. */
+export interface LeavingBox {
+  top: number;
+  left: number;
+  width: number;
+}
+
 interface ViewProps {
   active: boolean;
+  /** Terisi selama tampilan ini sedang memudar keluar. */
+  leaving: LeavingBox | null;
+  onLeft: () => void;
   title: ReactNode;
   lead?: ReactNode;
   /** Judul halaman utama; tampil paling besar. */
@@ -10,7 +20,7 @@ interface ViewProps {
 }
 
 /** Isi tetap ada di DOM saat tidak tampil supaya tetap terbaca mesin pencari. */
-export function View({active, title, lead, main = false, children}: ViewProps) {
+export function View({active, leaving, onLeft, title, lead, main = false, children}: ViewProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const wasActiveRef = useRef(active);
 
@@ -22,7 +32,15 @@ export function View({active, title, lead, main = false, children}: ViewProps) {
 
   const Heading = main ? 'h1' : 'h2';
   return (
-    <section hidden={!active} className={`rks-view ${main ? 'is-main' : ''}`}>
+    <section
+      hidden={!active && !leaving}
+      inert={!active}
+      style={leaving ? {top: leaving.top, left: leaving.left, width: leaving.width} : undefined}
+      onAnimationEnd={(event) => {
+        if (leaving && event.target === event.currentTarget) onLeft();
+      }}
+      className={`rks-view ${main ? 'is-main' : ''} ${leaving ? 'is-leaving' : ''}`}
+    >
       <Heading
         ref={headingRef}
         tabIndex={-1}

@@ -155,6 +155,7 @@
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
+  overflow-x: clip;
   /* Ruang untuk menu bawah di ponsel. */
   padding-bottom: calc(76px + env(safe-area-inset-bottom));
 }
@@ -182,6 +183,30 @@
 
 .rks-view:not([hidden]) {
   animation: rksEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Pindah tab: isi lama memudar ke satu sisi, isi baru menyusul dari sisi lainnya. */
+.rks-main {
+  --slide: 36px;
+}
+
+.rks-main[data-direction="-1"] {
+  --slide: -36px;
+}
+
+.rks-main:not([data-direction="0"]) > .rks-view:not([hidden]) {
+  animation: rksSlideIn 0.46s 0.09s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rks-main > .rks-view.is-leaving:not([hidden]) {
+  position: absolute;
+  margin-block: 0;
+  pointer-events: none;
+  animation: rksSlideOut 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.rks-footer {
+  animation: rksFade 0.4s 0.15s ease both;
 }
 
 @media (min-width: 64rem) {
@@ -217,7 +242,8 @@
 
   .rks-spot-room {
     position: fixed;
-    right: 1.5vw;
+    /* Dari kiri, supaya kucing tidak bergeser saat bilah gulir muncul. */
+    left: calc(98.5vw - min(42vw, 105vh));
     bottom: 11vh;
     display: block;
     width: min(42vw, 105vh);
@@ -239,6 +265,7 @@
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   background: var(--color-ink);
   color: #fff;
+  isolation: isolate;
 }
 
 .rks-nav a {
@@ -251,7 +278,9 @@
   border-radius: 16px;
   font-size: 0.8rem;
   font-weight: 600;
-  transition: background-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.25s ease;
 }
 
 .rks-nav svg {
@@ -260,8 +289,22 @@
 }
 
 .rks-nav a[aria-current] {
-  background: var(--color-sun);
   color: var(--color-ink);
+}
+
+.rks-nav-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: 16px;
+  background: var(--color-sun);
+}
+
+.rks-nav-pill.is-ready {
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .rks-nav a:focus-visible {
@@ -271,7 +314,7 @@
 
 @media (min-width: 64rem) {
   .rks-nav {
-    position: static;
+    position: relative;
     display: flex;
     gap: 4px;
     padding: 0;
@@ -291,8 +334,13 @@
   }
 
   .rks-nav a[aria-current] {
-    background: var(--color-ink);
+    background: none;
     color: #fff;
+  }
+
+  .rks-nav-pill {
+    border-radius: 14px;
+    background: var(--color-ink);
   }
 
   .rks-nav a:focus-visible {
@@ -433,6 +481,26 @@
   from {
     opacity: 0;
     transform: translateY(10px);
+  }
+}
+
+@keyframes rksSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide));
+  }
+}
+
+@keyframes rksSlideOut {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--slide) * -0.6));
+  }
+}
+
+@keyframes rksFade {
+  from {
+    opacity: 0;
   }
 }
 

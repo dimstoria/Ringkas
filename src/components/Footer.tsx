@@ -1,6 +1,6 @@
 export function Footer() {
   return (
-    <footer className="mx-auto flex w-full max-w-[44rem] flex-wrap items-center gap-x-6 px-5 text-sm text-ink/80 lg:max-w-none lg:px-[5vw]">
+    <footer className="rks-footer mx-auto flex w-full max-w-[44rem] flex-wrap items-center gap-x-6 px-5 text-sm text-ink/80 lg:max-w-none lg:px-[5vw]">
       <p>&copy; {new Date().getFullYear()} DmsLabs</p>
       <a
         href="/report-abuse"

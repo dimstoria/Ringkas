@@ -18,7 +18,7 @@ const SMILE_MS = 4000;
 
 /** Tiap tampilan punya tempat duduk sendiri; yang tersembunyi tidak punya lebar. */
 function findSpot(): HTMLElement | null {
-  for (const spot of document.querySelectorAll<HTMLElement>('[data-cat-spot]')) {
+  for (const spot of document.querySelectorAll<HTMLElement>('[data-cat-spot]:not([inert] *)')) {
     if (spot.offsetWidth > 0) return spot;
   }
   return null;

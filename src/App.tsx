@@ -7,7 +7,7 @@ import {Help} from './components/Help.js';
 import {LinkHistory} from './components/LinkHistory.js';
 import {ShortenForm, type PrefillAliasRequest} from './components/ShortenForm.js';
 import {StatsChecker} from './components/StatsChecker.js';
-import {View} from './components/View.js';
+import {View, type LeavingBox} from './components/View.js';
 import {getCatReaction, type FormActivity, type StatsActivity} from './lib/cat-mood.js';
 import {
   loadHistory,
@@ -17,10 +17,22 @@ import {
   upsertHistoryItem,
   type HistoryItem,
 } from './lib/history.js';
-import {VIEW_HASH, viewFromHash, type View as ViewName} from './lib/views.js';
+import {VIEW_HASH, VIEWS, viewFromHash, type View as ViewName} from './lib/views.js';
+
+interface Tab {
+  view: ViewName;
+  /** 1 bila pindah ke tab di kanannya, -1 ke kiri, 0 saat halaman baru dibuka. */
+  direction: 1 | -1 | 0;
+  leaving: (LeavingBox & {view: ViewName}) | null;
+}
 
 function App() {
-  const [view, setView] = useState<ViewName>(() => viewFromHash(window.location.hash) ?? 'buat');
+  const [{view, direction, leaving}, setTab] = useState<Tab>(() => ({
+    view: viewFromHash(window.location.hash) ?? 'buat',
+    direction: 0,
+    leaving: null,
+  }));
+  const mainRef = useRef<HTMLElement>(null);
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
   const [prefillAlias, setPrefillAlias] = useState<PrefillAliasRequest | null>(null);
   const [newLinkNonce, setNewLinkNonce] = useState(0);
@@ -45,7 +57,20 @@ function App() {
   useEffect(() => {
     function onHashChange() {
       const next = viewFromHash(window.location.hash);
-      if (next) setView(next);
+      if (!next) return;
+      const old = mainRef.current?.querySelector<HTMLElement>('.rks-view:not([inert])');
+      const box = old
+        ? {top: old.offsetTop - window.scrollY, left: old.offsetLeft, width: old.offsetWidth}
+        : null;
+      setTab((prev) =>
+        prev.view === next
+          ? prev
+          : {
+              view: next,
+              direction: VIEWS.indexOf(next) > VIEWS.indexOf(prev.view) ? 1 : -1,
+              leaving: box && {...box, view: prev.view},
+            },
+      );
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -54,6 +79,8 @@ function App() {
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
+
+  const handleLeft = useCallback(() => setTab((prev) => ({...prev, leaving: null})), []);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -86,9 +113,17 @@ function App() {
 
       <Header view={view} onNewLink={() => setNewLinkNonce((prev) => prev + 1)} />
 
-      <main id="main-content" tabIndex={-1} className="rks-main focus:outline-none">
+      <main
+        ref={mainRef}
+        id="main-content"
+        tabIndex={-1}
+        data-direction={direction}
+        className="rks-main focus:outline-none"
+      >
         <View
           active={view === 'buat'}
+          leaving={leaving?.view === 'buat' ? leaving : null}
+          onLeft={handleLeft}
           main
           title={done ? 'Jadi ringkas.' : 'Tautan panjang, jadi ringkas.'}
           lead={done ? null : 'Gratis, tanpa daftar, lengkap dengan QR.'}
@@ -105,6 +140,8 @@ function App() {
 
         <View
           active={view === 'contoh'}
+          leaving={leaving?.view === 'contoh' ? leaving : null}
+          onLeft={handleLeft}
           title="Buat apa, ya?"
           lead="Pilih satu, aliasnya langsung terisi."
         >
@@ -113,10 +150,12 @@ function App() {
 
         <View
           active={view === 'riwayat'}
+          leaving={leaving?.view === 'riwayat' ? leaving : null}
+          onLeft={handleLeft}
           title="Riwayat"
           lead="Hanya tersimpan di browser ini."
         >
-          {view === 'riwayat' ? (
+          {view === 'riwayat' || leaving?.view === 'riwayat' ? (
             <LinkHistory
               items={history}
               onRemove={(code) => setHistory((prev) => removeHistoryItem(prev, code))}
@@ -132,6 +171,8 @@ function App() {
 
         <View
           active={view === 'statistik'}
+          leaving={leaving?.view === 'statistik' ? leaving : null}
+          onLeft={handleLeft}
           title="Berapa yang klik?"
           lead="Bisa untuk semua link rks.biz.id."
         >
@@ -143,12 +184,17 @@ function App() {
           />
         </View>
 
-        <View active={view === 'bantuan'} title="Cara pakainya">
+        <View
+          active={view === 'bantuan'}
+          leaving={leaving?.view === 'bantuan' ? leaving : null}
+          onLeft={handleLeft}
+          title="Cara pakainya"
+        >
           <Help />
         </View>
       </main>
 
-      <Footer />
+      <Footer key={view} />
 
       <CatStage mood={cat.mood} say={cat.say} view={view} />
 
