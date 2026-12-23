@@ -95,6 +95,9 @@ function wantsJson(req: Request): boolean {
 }
 
 async function startServer(): Promise<void> {
+  // `npm start` memakai flag ini supaya mode produksi juga aktif di Windows,
+  // yang tidak mengenal sintaks `NODE_ENV=production perintah`.
+  if (process.argv.includes('--production')) process.env.NODE_ENV = 'production';
   const app = express();
   const isProd = process.env.NODE_ENV === 'production';
 
@@ -576,15 +579,7 @@ async function startServer(): Promise<void> {
       }
     }
 
-    let cacheControl = REDIRECT_CACHE_CONTROL;
-    if (link.expiresAt) {
-      const remainingSec = Math.floor((Date.parse(link.expiresAt) - Date.now()) / 1000);
-      cacheControl =
-        !Number.isFinite(remainingSec) || remainingSec < 5
-          ? 'no-store'
-          : `public, max-age=${Math.min(30, remainingSec)}, s-maxage=${Math.min(30, remainingSec)}`;
-    }
-    res.setHeader('Cache-Control', cacheControl);
+    res.setHeader('Cache-Control', REDIRECT_CACHE_CONTROL);
     res.redirect(302, link.originalUrl);
   });
 

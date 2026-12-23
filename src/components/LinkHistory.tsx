@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {fetchLinkStats} from '../lib/api.js';
 import type {HistoryItem} from '../lib/history.js';
 import {
@@ -61,21 +62,18 @@ export function LinkHistory({
   useEffect(() => {
     if (initialAutoSyncedRef.current || items.length === 0) return;
     initialAutoSyncedRef.current = true;
-    let cancelled = false;
 
+    // Tanpa pembatalan saat cleanup: setiap hasil mengubah `items`, sehingga
+    // effect ini dibersihkan dan hasil lain yang masih berjalan ikut terbuang.
     const topItems = items.slice(0, 5);
     void Promise.all(
       topItems.map(async (item) => {
         const stats = await fetchLinkStats(item.code);
-        if (!cancelled && stats) {
+        if (stats) {
           onClicksUpdated(item.code, stats.clicks);
         }
       }),
     );
-
-    return () => {
-      cancelled = true;
-    };
   }, [items, onClicksUpdated]);
 
   useEffect(() => {
@@ -424,13 +422,15 @@ export function LinkHistory({
         </ul>
 
         <p className="mt-4 text-sm leading-relaxed text-zinc-600">
-          Riwayat ini hanya tersimpan di browser perangkat Anda dan tidak terhubung ke akun mana
-          pun. Menghapus daftar di sini hanya membersihkan tampilan layar Anda, sedangkan link
+          Riwayat ini hanya tersimpan di browser perangkatmu dan tidak terhubung ke akun mana
+          pun. Menghapus daftar di sini hanya membersihkan tampilan layarmu, sedangkan link
           pendeknya tetap aktif.
         </p>
       </div>
 
-      {qrItem ? (
+      {/* Portal ke body: backdrop-filter pada section membuat `fixed` mengacu
+          ke section itu, bukan ke layar. */}
+      {qrItem ? createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -440,7 +440,7 @@ export function LinkHistory({
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-2xl"
+            className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3">
               <p className="truncate font-mono text-sm font-semibold text-zinc-950">
@@ -495,7 +495,8 @@ export function LinkHistory({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </section>
   );

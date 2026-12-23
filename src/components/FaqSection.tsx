@@ -6,12 +6,12 @@ const FAQ_ITEMS = [
   {
     question: 'Apakah Ringkas benar-benar gratis dan tanpa daftar akun?',
     answer:
-      'Ya. Anda bisa langsung membuat link pendek dan mengunduh kode QR tanpa registrasi, tanpa biaya langganan, serta tanpa kuota harian untuk pemakaian wajar.',
+      'Ya. Kamu bisa langsung membuat link pendek dan mengunduh kode QR tanpa registrasi, tanpa biaya langganan, serta tanpa kuota harian untuk pemakaian wajar.',
   },
   {
     question: 'Apakah link yang sudah dibuat bisa kedaluwarsa?',
     answer:
-      'Tidak ada masa kedaluwarsa otomatis. Selama layanan Ringkas berjalan, setiap link tersimpan di basis data dan tetap mengarahkan pengunjung ke alamat tujuan aslinya.',
+      'Secara bawaan tidak. Link tetap aktif selama layanan Ringkas berjalan, kecuali kamu memilih masa berlaku 1 jam, 24 jam, 7 hari, atau 30 hari saat membuatnya. Link juga bisa ditangguhkan bila dilaporkan sebagai penyalahgunaan.',
   },
   {
     question: 'Apa aturan membuat nama alias sendiri?',
@@ -26,7 +26,7 @@ const FAQ_ITEMS = [
   {
     question: 'Data apa saja yang disimpan oleh Ringkas?',
     answer:
-      'Server hanya mencatat kode pendek, URL tujuan asli, waktu pembuatan, dan jumlah klik dasar pada tautan. Riwayat link yang muncul di halaman ini hanya disimpan secara lokal di browser perangkat Anda dan tidak membentuk profil pengguna.',
+      'Server menyimpan kode pendek, URL tujuan, waktu pembuatan, dan jumlah klik, ditambah masa berlaku serta hash kata sandi bila kamu memakainya. Untuk mencegah spam, server juga menyimpan hash alamat IP, bukan alamat IP aslinya. Laporan penyalahgunaan disimpan bersama hash IP pelapornya. Riwayat link di halaman ini hanya tersimpan di browser perangkatmu.',
   },
 ] as const;
 

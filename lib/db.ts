@@ -41,6 +41,7 @@ function ensureSchema(): Promise<void> {
         ALTER TABLE links ADD COLUMN IF NOT EXISTS password_hash TEXT;
         ALTER TABLE links ADD COLUMN IF NOT EXISTS disabled_at TIMESTAMPTZ;
         ALTER TABLE links ADD COLUMN IF NOT EXISTS disabled_reason TEXT;
+        ALTER TABLE links ADD COLUMN IF NOT EXISTS abuse_reviewed_at TIMESTAMPTZ;
         CREATE TABLE IF NOT EXISTS rate_limits (
           client_key TEXT PRIMARY KEY,
           window_start TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -287,10 +288,17 @@ export async function insertAbuseReport(
   );
 }
 
+/** Pelapor unik sejak admin terakhir kali mengaktifkan kembali tautan ini. */
 export async function countUniqueAbuseReporters(code: string): Promise<number> {
   await ensureSchema();
   const result = await getPool().query<{total: string | number}>(
-    'SELECT COUNT(DISTINCT reporter_key) AS total FROM abuse_reports WHERE lower(code) = lower($1)',
+    `SELECT COUNT(DISTINCT reporter_key) AS total
+     FROM abuse_reports
+     WHERE lower(code) = lower($1)
+       AND created_at > COALESCE(
+         (SELECT MAX(abuse_reviewed_at) FROM links WHERE lower(code) = lower($1)),
+         '-infinity'::timestamptz
+       )`,
     [code],
   );
   return Number(result.rows[0]?.total ?? 0);
@@ -311,7 +319,9 @@ export async function disableLink(code: string, reason: string): Promise<boolean
 export async function enableLink(code: string): Promise<boolean> {
   await ensureSchema();
   const result = await getPool().query(
-    'UPDATE links SET disabled_at = NULL, disabled_reason = NULL WHERE lower(code) = lower($1)',
+    `UPDATE links
+     SET disabled_at = NULL, disabled_reason = NULL, abuse_reviewed_at = now()
+     WHERE lower(code) = lower($1)`,
     [code],
   );
   return (result.rowCount ?? 0) > 0;

@@ -56,7 +56,7 @@ export function Footer() {
 
         <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-zinc-200 pt-6 text-sm text-zinc-600 sm:flex-row sm:items-center">
           <p className="font-mono text-xs sm:text-sm">&copy; {year} Ringkas &middot; rks.biz.id</p>
-          <p>Riwayat pembuatan tautan hanya disimpan secara lokal di browser perangkat Anda.</p>
+          <p>Riwayat pembuatan tautan hanya disimpan secara lokal di browser perangkatmu.</p>
         </div>
       </div>
     </footer>

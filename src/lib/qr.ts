@@ -48,6 +48,95 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+async function fetchLogoSvg(): Promise<string> {
+  const response = await fetch(LOGO_URL);
+  if (!response.ok) throw new Error('Logo QR gagal dimuat.');
+  const markup = await response.text();
+  const start = markup.indexOf('<svg');
+  if (start < 0) throw new Error('Logo QR bukan SVG.');
+  return markup.slice(start).trim();
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function placeSvg(markup: string, x: number, y: number, size: number): string {
+  return markup.trim().replace('<svg', `<svg x="${x}" y="${y}" width="${size}" height="${size}"`);
+}
+
+/** Versi vektor dari compositeQr; proporsinya sengaja disamakan dengan PNG. */
+function compositeQrSvg(
+  baseSvg: string,
+  options: {
+    transparent: boolean;
+    logoSvg: string | null;
+    withFrame: boolean;
+    frameLabel: string;
+    dark: string;
+    light: string;
+  },
+): string {
+  const width = 512;
+  const padX = options.withFrame ? Math.round(width * 0.1) : 0;
+  const headerH = options.withFrame ? Math.round(width * 0.11) : 0;
+  const footerH = options.withFrame ? Math.round(width * 0.16) : 0;
+  const totalW = width + padX * 2;
+  const totalH = width + headerH + footerH;
+  const parts: string[] = [];
+
+  if (options.withFrame) {
+    const inset = Math.round(width * 0.015);
+    parts.push(
+      `<rect width="${totalW}" height="${totalH}" fill="#FFFFFF"/>`,
+      `<rect x="${inset}" y="${inset}" width="${totalW - inset * 2}" height="${totalH - inset * 2}" rx="${Math.round(width * 0.06)}" fill="none" stroke="#E4E4E7" stroke-width="${Math.round(width * 0.006)}"/>`,
+    );
+  }
+
+  const qr = placeSvg(baseSvg, padX, headerH, width);
+  if (options.logoSvg) {
+    const logoSize = Math.round(width * 0.22);
+    const padding = Math.round(width * 0.03);
+    const patchSize = logoSize + padding * 2;
+    const patchX = padX + Math.round((width - patchSize) / 2);
+    const patchY = headerH + Math.round((width - patchSize) / 2);
+    const patch = `<rect x="${patchX}" y="${patchY}" width="${patchSize}" height="${patchSize}" rx="${Math.round(patchSize * 0.18)}"`;
+
+    if (options.transparent && !options.withFrame) {
+      parts.push(
+        `<mask id="qr-logo-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${totalW}" height="${totalH}"><rect width="${totalW}" height="${totalH}" fill="#FFFFFF"/>${patch} fill="#000000"/></mask>`,
+        `<g mask="url(#qr-logo-hole)">${qr}</g>`,
+      );
+    } else {
+      parts.push(qr, `${patch} fill="${options.light}"/>`);
+    }
+    parts.push(placeSvg(options.logoSvg, patchX + padding, patchY + padding, logoSize));
+  } else {
+    parts.push(qr);
+  }
+
+  if (options.withFrame) {
+    const titleSize = Math.round(width * 0.042);
+    // Alias panjang diperkecil agar tidak keluar bingkai (monospace ~0.6em per huruf).
+    const labelSize = Math.min(
+      Math.round(width * 0.056),
+      Math.floor((totalW - padX) / (Math.max(1, options.frameLabel.length) * 0.62)),
+    );
+    const titleY = Math.round(headerH * 0.56 + titleSize * 0.35);
+    const labelY = Math.round(headerH + width + footerH * 0.48 + labelSize * 0.35);
+    parts.push(
+      `<text x="${totalW / 2}" y="${titleY}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${titleSize}" font-weight="600" fill="#71717A">PINDAI TAUTAN</text>`,
+      `<text x="${totalW / 2}" y="${labelY}" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="${labelSize}" font-weight="700" fill="${options.dark}">${escapeXml(options.frameLabel)}</text>`,
+    );
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}">${parts.join('')}</svg>\n`;
+}
+
 function hexToRgb(hex: string): [number, number, number] {
   const value = Number.parseInt(hex.slice(1), 16);
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
@@ -211,8 +300,9 @@ export async function generateQrSvg(
   const dark = resolveDarkColor(preset.dark, options.customDark);
   const transparent = options.transparent === true;
   const withLogo = options.withLogo === true;
+  const withFrame = options.withFrame === true;
 
-  return QRCode.toString(shortUrl, {
+  const baseSvg = await QRCode.toString(shortUrl, {
     type: 'svg',
     margin: 1,
     errorCorrectionLevel: withLogo ? 'H' : 'M',
@@ -220,6 +310,26 @@ export async function generateQrSvg(
       dark,
       light: transparent ? '#00000000' : preset.light,
     },
+  });
+
+  let logoSvg: string | null = null;
+  if (withLogo) {
+    try {
+      logoSvg = await fetchLogoSvg();
+    } catch (err) {
+      console.error('Logo QR gagal dimuat; SVG dibuat tanpa logo:', err);
+    }
+  }
+  if (!logoSvg && !withFrame) return baseSvg;
+
+  return compositeQrSvg(baseSvg, {
+    transparent,
+    logoSvg,
+    withFrame,
+    frameLabel:
+      options.frameLabel?.trim() || shortUrl.replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
+    dark,
+    light: preset.light,
   });
 }
 

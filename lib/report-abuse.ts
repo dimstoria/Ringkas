@@ -150,7 +150,7 @@ export function renderReportAbuseHtml(options: {
         </div>
         <div>
           <label for="details">Keterangan singkat (opsional)</label>
-          <textarea id="details" name="details" maxlength="500" placeholder="Jelaskan singkat mengapa tautan ini berbahaya atau di mana Anda menemukannya."></textarea>
+          <textarea id="details" name="details" maxlength="500" placeholder="Jelaskan singkat mengapa tautan ini berbahaya atau di mana kamu menemukannya."></textarea>
         </div>
         <div class="actions">
           <button type="submit">Kirim Laporan</button>

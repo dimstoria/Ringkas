@@ -273,3 +273,43 @@ describe('downloadQrPng', () => {
     });
   });
 });
+
+describe('generateQrSvg with logo and frame', () => {
+  const BASE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 27"><path d="M1 1"/></svg>';
+  const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path id="logo"/></svg>';
+
+  beforeEach(() => {
+    qrcode.toString.mockReset();
+    qrcode.toString.mockResolvedValue(BASE);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(LOGO)));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the logo and the escaped frame label in the file', async () => {
+    const svg = await generateQrSvg('https://rks.biz.id/abc12', {
+      withLogo: true,
+      withFrame: true,
+      frameLabel: 'rks.biz.id/a&b',
+    });
+    expect(svg).toContain('id="logo"');
+    expect(svg).toContain('PINDAI TAUTAN');
+    expect(svg).toContain('rks.biz.id/a&amp;b');
+    expect(svg).not.toContain('<mask');
+  });
+
+  it('cuts a transparent hole behind the logo when the background is transparent', async () => {
+    const svg = await generateQrSvg('https://rks.biz.id/abc12', {withLogo: true, transparent: true});
+    expect(svg).toContain('<mask');
+    expect(svg).not.toContain('PINDAI TAUTAN');
+  });
+
+  it('falls back to the plain QR when the logo cannot be loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', {status: 404})));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(await generateQrSvg('https://rks.biz.id/abc12', {withLogo: true})).toBe(BASE);
+    errorSpy.mockRestore();
+  });
+});

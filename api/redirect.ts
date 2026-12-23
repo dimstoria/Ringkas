@@ -34,16 +34,6 @@ function sendNotFound(res: VercelResponse): void {
   sendHtmlPage(res, 404, NOT_FOUND_HEADERS, NOT_FOUND_HTML);
 }
 
-function resolveRedirectCacheControl(expiresAt?: string | null): string {
-  if (!expiresAt) return REDIRECT_CACHE_CONTROL;
-  const remainingSec = Math.floor((Date.parse(expiresAt) - Date.now()) / 1000);
-  if (!Number.isFinite(remainingSec) || remainingSec < 5) {
-    return 'no-store';
-  }
-  const capped = Math.min(30, remainingSec);
-  return `public, max-age=${capped}, s-maxage=${capped}`;
-}
-
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (!isAllowedRedirectMethod(req.method)) {
     res.setHeader('Allow', 'GET, HEAD');
@@ -99,6 +89,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
   }
 
-  res.setHeader('Cache-Control', resolveRedirectCacheControl(link.expiresAt));
+  res.setHeader('Cache-Control', REDIRECT_CACHE_CONTROL);
   res.redirect(302, link.originalUrl);
 }

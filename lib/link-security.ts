@@ -272,8 +272,8 @@ export function renderExpiredLinkHtml(code: string): string {
       <div class="code-pill">rks.biz.id/${safeCode}</div>
       <p>Pembuat tautan mengatur batas waktu aktif dan masa berlakunya kini telah berakhir. Kamu tetap bisa membuat tautan pendek baru kapan saja.</p>
       <div class="actions">
-        <a class="primary" href="/">Buat tautan baru</a>
-        <a class="secondary" href="https://rks.biz.id/">Kembali ke beranda</a>
+        <a class="btn primary" href="/">Buat tautan baru</a>
+        <a class="btn secondary" href="https://rks.biz.id/">Kembali ke beranda</a>
       </div>`,
   });
 }
@@ -293,8 +293,8 @@ export function renderDisabledLinkHtml(code: string, reason?: string | null): st
       <p>Demi menjaga keamanan pengguna Ringkas, akses ke tautan ini dinonaktifkan karena terindikasi melanggar kebijakan atau menerima laporan penyalahgunaan.</p>
       ${reasonBanner}
       <div class="actions">
-        <a class="primary" href="/">Kembali ke beranda</a>
-        <a class="secondary" href="/report-abuse?code=${encodeURIComponent(code)}">Laporkan atau banding</a>
+        <a class="btn primary" href="/">Kembali ke beranda</a>
+        <a class="btn secondary" href="/report-abuse?code=${encodeURIComponent(code)}">Laporkan atau banding</a>
       </div>`,
   });
 }
@@ -320,7 +320,7 @@ export function renderPasswordGateHtml(options: {code: string; error?: string}):
         </div>
         <div class="actions compact">
           <button type="submit" class="primary">Buka Tautan</button>
-          <a class="secondary" href="/">Batal</a>
+          <a class="btn secondary" href="/">Batal</a>
         </div>
       </form>`,
   });

@@ -15,6 +15,15 @@ const LINK = {
   createdAt: '2026-12-12T10:00:00.000Z',
 };
 
+describe('createShortLink random code', () => {
+  it('uses only lowercase letters and digits', async () => {
+    db.insertLink.mockReset();
+    db.insertLink.mockResolvedValue(LINK);
+    for (let i = 0; i < 300; i++) await createShortLink('https://example.com/menu');
+    for (const [code] of db.insertLink.mock.calls) expect(code).toMatch(/^[a-z0-9]{5}$/);
+  });
+});
+
 describe('createShortLink alias path', () => {
   beforeEach(() => {
     db.insertLink.mockReset();

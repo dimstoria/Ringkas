@@ -71,4 +71,6 @@ export function resetClickDedupe(): void {
   recentClicks.clear();
 }
 
-export const REDIRECT_CACHE_CONTROL = 'public, max-age=30, s-maxage=30';
+// Redirect yang dilayani cache CDN/browser tidak pernah sampai ke server,
+// jadi kliknya tidak tercatat dan penangguhan tautan terlambat berlaku.
+export const REDIRECT_CACHE_CONTROL = 'no-store';

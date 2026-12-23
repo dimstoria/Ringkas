@@ -1,10 +1,12 @@
-import {nanoid} from 'nanoid';
+import {customAlphabet} from 'nanoid';
 import {insertLink, type InsertLinkOptions, type LinkRecord} from './db.js';
 import {normalizeIp} from './rate-limit.js';
 import {isReservedCode} from './reserved-codes.js';
 
 const CODE_LENGTH = 5;
 const MAX_ATTEMPTS = 5;
+// Hanya huruf kecil dan angka, supaya kode acak tidak diawali - atau _.
+const generateCode = customAlphabet('0123456789abcdefghijklmnopqrstuvwxyz', CODE_LENGTH);
 export const MAX_URL_LENGTH = 2048;
 
 export class ShortenError extends Error {
@@ -118,7 +120,7 @@ export async function createShortLink(
   }
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const code = nanoid(CODE_LENGTH).toLowerCase();
+    const code = generateCode();
     if (isReservedCode(code)) continue;
     try {
       return await saveLink(code);

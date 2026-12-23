@@ -89,6 +89,7 @@ npm run dev
 | --- | --- |
 | `npm run dev` | Menjalankan server Express + Vite dev middleware di lokal |
 | `npm run build` | Build produksi frontend ke folder `dist/` |
+| `npm start` | Menjalankan server Express mode produksi untuk self-host (jalankan `npm run build` dulu) |
 | `npm run preview` | Pratinjau hasil build produksi |
 | `npm run lint` | Typecheck TypeScript (`tsc --noEmit`) |
 | `npm test` | Menjalankan seluruh unit test Vitest |

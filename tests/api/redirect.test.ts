@@ -127,7 +127,7 @@ describe('GET /api/redirect', () => {
     await pending;
     expect(res.redirectStatus).toBe(302);
     expect(res.redirectUrl).toBe('https://example.com/tujuan');
-    expect(res.headers['Cache-Control']).toBe('public, max-age=30, s-maxage=30');
+    expect(res.headers['Cache-Control']).toBe('no-store');
   });
 
   it('does not count clicks for HEAD requests or WhatsApp/bot link previews', async () => {
@@ -166,7 +166,7 @@ describe('GET /api/redirect', () => {
 
     expect(res.redirectStatus).toBe(302);
     expect(res.redirectUrl).toBe('https://example.com/tujuan');
-    expect(res.headers['Cache-Control']).toBe('public, max-age=30, s-maxage=30');
+    expect(res.headers['Cache-Control']).toBe('no-store');
     expect(errorSpy).toHaveBeenCalled();
   });
 

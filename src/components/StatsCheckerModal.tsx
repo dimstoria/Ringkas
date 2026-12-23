@@ -148,7 +148,7 @@ export function StatsCheckerModal({
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl"
+        className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div>

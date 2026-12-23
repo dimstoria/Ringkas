@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
+import {createPortal} from 'react-dom';
 import {fetchLinkStats, shortenUrl} from '../lib/api.js';
 import type {HistoryItem} from '../lib/history.js';
 import {
@@ -401,7 +402,7 @@ export function ShortenForm({
     EXPIRY_OPTIONS.find((item) => item.value === expiresIn)?.label ?? 'Permanen';
 
   return (
-    <div className="mt-8 w-full text-left">
+    <div className="w-full text-left">
       <p className="sr-only" role="status" aria-live="polite">
         {statusMessage}
       </p>
@@ -1119,7 +1120,9 @@ export function ShortenForm({
         </div>
       ) : null}
 
-      {qrModalOpen && qrDataUrl && result ? (
+      {/* Portal ke body: backdrop-filter pada kartu induk membuat `fixed`
+          mengacu ke kartu itu, bukan ke layar. */}
+      {qrModalOpen && qrDataUrl && result ? createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -1132,7 +1135,7 @@ export function ShortenForm({
         >
           <div
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-2xl"
+            className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3">
               <p className="truncate font-mono text-sm font-semibold text-zinc-950">
@@ -1190,7 +1193,8 @@ export function ShortenForm({
               Arahkan kamera ponsel ke kode QR di atas untuk membuka tautan.
             </p>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );
