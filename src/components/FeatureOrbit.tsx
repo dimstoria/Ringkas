@@ -1,16 +1,12 @@
 import {
   AtSign,
   BarChart3,
-  ChevronLeft,
-  ChevronRight,
   CircleHelp,
   Clock,
   History,
   LayoutGrid,
   ListOrdered,
   Lock,
-  Pause,
-  Play,
   SlidersHorizontal,
   type LucideIcon,
 } from 'lucide-react';
@@ -104,9 +100,6 @@ interface FeatureOrbitProps {
 }
 
 export function FeatureOrbit({held, onSelectOption}: FeatureOrbitProps) {
-  const [paused, setPaused] = useState(
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [restIndex, setRestIndex] = useState(0);
 
@@ -121,10 +114,11 @@ export function FeatureOrbit({held, onSelectOption}: FeatureOrbitProps) {
     pointer: null as {dx: number; dy: number; radius: number} | null,
   });
   const holdRef = useRef(false);
-  holdRef.current = held || paused;
+  holdRef.current = held;
 
   useEffect(() => {
     const state = motion.current;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
     let last = performance.now();
     let drawn = Number.NaN;
@@ -189,7 +183,11 @@ export function FeatureOrbit({held, onSelectOption}: FeatureOrbitProps) {
           state.angle += remaining * (1 - Math.exp(-dt * 9));
         }
       } else {
-        const hold = holdRef.current || pointer.near || state.focusedIndex !== null;
+        const hold =
+          holdRef.current ||
+          reducedMotion.matches ||
+          pointer.near ||
+          state.focusedIndex !== null;
         const goal = hold ? 0 : CRUISE_SPEED;
         state.speed += (goal - state.speed) * (1 - Math.exp(-dt * 7));
         if (hold && state.speed < 0.05) state.speed = 0;
@@ -221,14 +219,7 @@ export function FeatureOrbit({held, onSelectOption}: FeatureOrbitProps) {
     state.target = state.angle + shortestTurn(anchorAngle() - index * STEP - state.angle);
   }
 
-  function handleStep(direction: 1 | -1) {
-    setPaused(true);
-    bringToAnchor(restIndex + direction);
-  }
-
   const shown = ITEMS[activeIndex ?? restIndex];
-  const controlClass =
-    'pointer-events-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-zinc-600 transition hover:bg-zinc-200/70 hover:text-zinc-950';
 
   return (
     <div
@@ -282,49 +273,17 @@ export function FeatureOrbit({held, onSelectOption}: FeatureOrbitProps) {
         </div>
       </div>
 
-      <div className="rks-orbit-readout">
-        <div aria-hidden="true">
-          <p
-            className={`font-display text-lg font-bold tracking-[-0.02em] transition-colors lg:text-2xl ${
-              activeIndex === null ? 'text-zinc-950' : 'text-accent'
-            }`}
-          >
-            {shown.label}
-          </p>
-          <p className="mx-auto mt-1 max-w-[15rem] text-xs leading-relaxed text-zinc-600 lg:mt-2 lg:min-h-[3.25rem] lg:text-base">
-            {shown.description}
-          </p>
-        </div>
-        <div className="mt-1 flex items-center justify-center lg:mt-3">
-          <button
-            type="button"
-            onClick={() => handleStep(-1)}
-            aria-label="Fitur sebelumnya"
-            className={controlClass}
-          >
-            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setPaused((prev) => !prev)}
-            aria-label={paused ? 'Putar lagi' : 'Jeda putaran'}
-            className={controlClass}
-          >
-            {paused ? (
-              <Play className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Pause className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleStep(1)}
-            aria-label="Fitur berikutnya"
-            className={controlClass}
-          >
-            <ChevronRight className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </div>
+      <div aria-hidden="true" className="rks-orbit-readout">
+        <p
+          className={`font-display text-lg font-bold tracking-[-0.02em] transition-colors lg:text-2xl ${
+            activeIndex === null ? 'text-zinc-950' : 'text-accent'
+          }`}
+        >
+          {shown.label}
+        </p>
+        <p className="mx-auto mt-1 max-w-[15rem] text-xs leading-relaxed text-zinc-600 lg:mt-2 lg:min-h-[3.25rem] lg:text-base">
+          {shown.description}
+        </p>
       </div>
     </div>
   );

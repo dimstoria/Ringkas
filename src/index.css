@@ -359,7 +359,7 @@
   position: relative;
   flex: 1 0 auto;
   width: 100%;
-  min-height: calc(var(--band) + 152px);
+  min-height: calc(var(--band) + 116px);
 }
 
 .rks-orbit-ring {
@@ -489,7 +489,7 @@
     inset: 0;
     width: auto;
     min-height: 0;
-    /* Panggung menutupi seluruh layar; hanya bulatan dan tombolnya yang bisa diklik. */
+    /* Panggung menutupi seluruh layar; hanya bulatannya yang bisa diklik. */
     pointer-events: none;
   }
 
